@@ -12,6 +12,7 @@ import { TimerProvider } from "@/context/TimerContext";
 import { ProjectProvider } from "@/context/ProjectContext";
 import { DesktopProvider, useDesktop } from "@/context/DesktopContext";
 import { useCallback, useEffect, useRef, useState } from "react";
+import axios from "axios";
 import API from "@/api";
 import DashboardContext from "@/context/DashboardContext";
 import InboxPage from "../desktop-components/pages/InboxPage";
@@ -132,11 +133,32 @@ function DesktopLayout() {
     );
 }
 
+const isTransientRequestError = (err: any): boolean => {
+    if (!err) return false;
+    if (axios.isCancel?.(err)) return true;
+
+    const code = typeof err.code === "string" ? err.code : "";
+    const message = typeof err.message === "string" ? err.message.toLowerCase() : "";
+    const isAxiosNoResponse =
+        (axios.isAxiosError?.(err) || err.isAxiosError === true) && !err.response;
+
+    return (
+        code === "ECONNABORTED" ||
+        code === "ETIMEDOUT" ||
+        code === "ERR_NETWORK" ||
+        code === "ERR_CANCELED" ||
+        err.name === "CanceledError" ||
+        message.includes("timeout") ||
+        isAxiosNoResponse
+    );
+};
+
 export default function DesktopPage() {
 
     const [user, setUser] = useState<any>(null);
     const userIdRef = useRef<string>("");
     const lastFocusSyncRef = useRef<number>(0);
+    const refreshUserInFlightRef = useRef<Promise<void> | null>(null);
 
     useEffect(() => {
         const uid = user?._id || user?.id;
@@ -144,19 +166,39 @@ export default function DesktopPage() {
     }, [user]);
 
     const refreshUser = useCallback(async () => {
-        try {
-            const res = await API.get("/auth/me");
-            setUser(res.data);
-
-            const organizationId =
-                res.data.organization?._id || res.data.organization;
-
-            if (organizationId && socket.connected) {
-                socket.emit("joinOrganization", organizationId);
-            }
-        } catch (err) {
-            console.error(err);
+        if (refreshUserInFlightRef.current) {
+            return refreshUserInFlightRef.current;
         }
+
+        let promise: Promise<void> | null = null;
+        promise = (async () => {
+            try {
+                const res = await API.get("/auth/me");
+                setUser(res.data);
+
+                const organizationId =
+                    res.data.organization?._id || res.data.organization;
+
+                if (organizationId && socket.connected) {
+                    socket.emit("joinOrganization", organizationId);
+                }
+            } catch (err) {
+                if (isTransientRequestError(err)) {
+                    if (process.env.NODE_ENV === "development") {
+                        console.warn("Transient timeout/network error refreshing user");
+                    }
+                    return;
+                }
+                console.error(err);
+            } finally {
+                if (refreshUserInFlightRef.current === promise) {
+                    refreshUserInFlightRef.current = null;
+                }
+            }
+        })();
+
+        refreshUserInFlightRef.current = promise;
+        return promise;
     }, []);
 
     useEffect(() => {
@@ -174,6 +216,12 @@ export default function DesktopPage() {
                 }
             })
             .catch((err) => {
+                if (isTransientRequestError(err)) {
+                    if (process.env.NODE_ENV === "development") {
+                        console.warn("Transient timeout/network error loading initial user");
+                    }
+                    return;
+                }
                 console.error(err);
             });
 

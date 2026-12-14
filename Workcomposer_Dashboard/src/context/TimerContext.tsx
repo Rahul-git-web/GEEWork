@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
+import axios from "axios";
 import toast from "react-hot-toast";
 
 import API from "@/api";
@@ -80,6 +81,26 @@ const extractEventUserId = (payload: any): string => {
   return candidate ? String(candidate) : "";
 };
 
+const isTransientRequestError = (err: any): boolean => {
+  if (!err) return false;
+  if (axios.isCancel?.(err)) return true;
+
+  const code = typeof err.code === "string" ? err.code : "";
+  const message = typeof err.message === "string" ? err.message.toLowerCase() : "";
+  const isAxiosNoResponse =
+    (axios.isAxiosError?.(err) || err.isAxiosError === true) && !err.response;
+
+  return (
+    code === "ECONNABORTED" ||
+    code === "ETIMEDOUT" ||
+    code === "ERR_NETWORK" ||
+    code === "ERR_CANCELED" ||
+    err.name === "CanceledError" ||
+    message.includes("timeout") ||
+    isAxiosNoResponse
+  );
+};
+
 /* PROVIDER */
 type Props = {
   children: ReactNode;
@@ -136,6 +157,9 @@ export const TimerProvider = ({ children }: Props) => {
   const userRef = useRef(user);
   const refreshUserRef = useRef(refreshUser);
   const lastResyncAtRef = useRef(0);
+  const todayWorkInFlightRef = useRef<Promise<void> | null>(null);
+  const statsInFlightRef = useRef<Promise<void> | null>(null);
+  const resyncInFlightRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     userRef.current = user;
@@ -150,15 +174,35 @@ export const TimerProvider = ({ children }: Props) => {
   } = useEffectiveTrackingSettings();
 
   const refreshStats = useCallback(async () => {
-    const reqId = ++statsRequestIdRef.current;
-    try {
-      const { data } = await API.get("/sessions/stats");
-      if (reqId !== statsRequestIdRef.current) return;
-      setStatsSnapshotTimestamp(Date.now());
-      setRawStats(data);
-    } catch (err) {
-      console.error("Failed to fetch session stats:", err);
+    if (statsInFlightRef.current) {
+      return statsInFlightRef.current;
     }
+
+    const reqId = ++statsRequestIdRef.current;
+    let promise: Promise<void> | null = null;
+    promise = (async () => {
+      try {
+        const { data } = await API.get("/sessions/stats");
+        if (reqId !== statsRequestIdRef.current) return;
+        setStatsSnapshotTimestamp(Date.now());
+        setRawStats(data);
+      } catch (err) {
+        if (isTransientRequestError(err)) {
+          if (process.env.NODE_ENV === "development") {
+            console.warn("Transient timeout/network error fetching session stats");
+          }
+          return;
+        }
+        console.error("Failed to fetch session stats:", err);
+      } finally {
+        if (statsInFlightRef.current === promise) {
+          statsInFlightRef.current = null;
+        }
+      }
+    })();
+
+    statsInFlightRef.current = promise;
+    return promise;
   }, []);
 
   const stats = useMemo(() => {
@@ -175,17 +219,37 @@ export const TimerProvider = ({ children }: Props) => {
   }, [rawStats, isTracking, statsSnapshotTimestamp, duration]);
 
   const refreshTodayWork = useCallback(async () => {
-    const reqId = ++todayWorkRequestIdRef.current;
-    try {
-      const { data } = await API.get("/sessions/today");
-      if (reqId !== todayWorkRequestIdRef.current) return;
-
-      setSnapshotWorkSeconds(data.workSeconds || 0);
-      setSnapshotBreakSeconds(data.breakSeconds || 0);
-      setSnapshotTimestamp(Date.now());
-    } catch (err) {
-      console.error("Failed to fetch today summary:", err);
+    if (todayWorkInFlightRef.current) {
+      return todayWorkInFlightRef.current;
     }
+
+    const reqId = ++todayWorkRequestIdRef.current;
+    let promise: Promise<void> | null = null;
+    promise = (async () => {
+      try {
+        const { data } = await API.get("/sessions/today");
+        if (reqId !== todayWorkRequestIdRef.current) return;
+
+        setSnapshotWorkSeconds(data.workSeconds || 0);
+        setSnapshotBreakSeconds(data.breakSeconds || 0);
+        setSnapshotTimestamp(Date.now());
+      } catch (err) {
+        if (isTransientRequestError(err)) {
+          if (process.env.NODE_ENV === "development") {
+            console.warn("Transient timeout/network error fetching today summary");
+          }
+          return;
+        }
+        console.error("Failed to fetch today summary:", err);
+      } finally {
+        if (todayWorkInFlightRef.current === promise) {
+          todayWorkInFlightRef.current = null;
+        }
+      }
+    })();
+
+    todayWorkInFlightRef.current = promise;
+    return promise;
   }, []);
 
   const [breakDuration, setBreakDuration] = useState<number>(0);
@@ -680,52 +744,89 @@ export const TimerProvider = ({ children }: Props) => {
     };
 
     const resyncTrackingState = async (force = false) => {
+      if (resyncInFlightRef.current) {
+        return resyncInFlightRef.current;
+      }
+
       const nowMs = Date.now();
       if (!force && nowMs - lastResyncAtRef.current < 1500) {
         return;
       }
       lastResyncAtRef.current = nowMs;
 
-      try {
-        const [timerRes, attendanceRes] = await Promise.all([
-          API.get(`/timers/active/${currentUserIdStr}`),
-          API.get(`/attendance/summary/${currentUserIdStr}`).catch(() => null),
-        ]);
-        if (!active) return;
+      let promise: Promise<void> | null = null;
+      promise = (async () => {
+        try {
+          const [timerResult, attendanceResult] = await Promise.allSettled([
+            API.get(`/timers/active/${currentUserIdStr}`),
+            API.get(`/attendance/summary/${currentUserIdStr}`),
+          ]);
+          if (!active) return;
 
-        if (attendanceRes?.data) {
-          setFinishedToday(
-            Boolean(attendanceRes.data?.isFinished ?? attendanceRes.data?.finishTime)
-          );
-          setAttendanceChecked(true);
+          if (
+            attendanceResult.status === "fulfilled" &&
+            attendanceResult.value?.data
+          ) {
+            setFinishedToday(
+              Boolean(
+                attendanceResult.value.data?.isFinished ??
+                  attendanceResult.value.data?.finishTime
+              )
+            );
+            setAttendanceChecked(true);
+          }
+
+          if (timerResult.status === "fulfilled") {
+            const timerData = timerResult.value?.data;
+            if (timerData && timerData.status !== "stopped") {
+              setTimer(timerData);
+              setIsTracking(true);
+              setIsOnBreak(false);
+              setBreakStartedAt(0);
+              setBreakDuration(0);
+
+              const startMs = new Date(timerData.startTime).getTime();
+              setDuration(
+                Number.isNaN(startMs)
+                  ? 0
+                  : Math.max(0, Math.floor((Date.now() - startMs) / 1000))
+              );
+            } else {
+              setTimer(null);
+              setIsTracking(false);
+              setDuration(0);
+              hydrateBreakFromUser();
+            }
+          } else if (isTransientRequestError(timerResult.reason)) {
+            if (process.env.NODE_ENV === "development") {
+              console.warn("Transient timeout/network error resyncing active timer");
+            }
+          } else {
+            console.error("Failed to resync active timer:", timerResult.reason);
+          }
+
+          await Promise.allSettled([
+            refreshTodayWork(),
+            refreshStats(),
+            refreshUserRef.current?.() ?? Promise.resolve(),
+          ]);
+        } catch (err) {
+          if (isTransientRequestError(err)) {
+            if (process.env.NODE_ENV === "development") {
+              console.warn("Transient timeout/network error during tracking resync");
+            }
+            return;
+          }
+          console.error(err);
+        } finally {
+          if (resyncInFlightRef.current === promise) {
+            resyncInFlightRef.current = null;
+          }
         }
+      })();
 
-        if (timerRes.data && timerRes.data.status !== "stopped") {
-          setTimer(timerRes.data);
-          setIsTracking(true);
-          setIsOnBreak(false);
-          setBreakStartedAt(0);
-          setBreakDuration(0);
-
-          const startMs = new Date(timerRes.data.startTime).getTime();
-          setDuration(
-            Number.isNaN(startMs) ? 0 : Math.max(0, Math.floor((Date.now() - startMs) / 1000))
-          );
-        } else {
-          setTimer(null);
-          setIsTracking(false);
-          setDuration(0);
-          hydrateBreakFromUser();
-        }
-
-        await Promise.all([
-          refreshTodayWork(),
-          refreshStats(),
-          refreshUserRef.current?.(),
-        ]);
-      } catch (err) {
-        console.error(err);
-      }
+      resyncInFlightRef.current = promise;
+      return promise;
     };
 
     resyncTrackingState(true);
@@ -897,6 +998,7 @@ export const TimerProvider = ({ children }: Props) => {
 
     return () => {
       active = false;
+      resyncInFlightRef.current = null;
       removeIdleWarning?.();
       removeIdleResumed?.();
       socket.off("timerStarted", handleTimerStarted);
