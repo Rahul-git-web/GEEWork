@@ -871,9 +871,11 @@ export const getSessionDetails = async (req, res) => {
     let productiveMs = 0;
     let neutralMs = 0;
     let unproductiveMs = 0;
+    const appUsageMap = new Map();
 
     for (const log of usageLogs) {
-      const appKey = log.appName?.trim().toLowerCase();
+      const rawAppName = typeof log.appName === "string" ? log.appName.trim() : "";
+      const appKey = rawAppName.toLowerCase();
       const classification = appKey ? classificationMap[appKey] : null;
       const productivity = classification?.productivity || "neutral";
 
@@ -918,7 +920,33 @@ export const getSessionDetails = async (req, res) => {
       } else {
         neutralMs += overlapMs;
       }
+
+      if (rawAppName && appKey !== "unknown") {
+        const existingApp = appUsageMap.get(appKey);
+        if (existingApp) {
+          existingApp.durationMs += overlapMs;
+        } else {
+          appUsageMap.set(appKey, {
+            appName: rawAppName,
+            durationMs: overlapMs,
+            category: productivity,
+          });
+        }
+      }
     }
+
+    const usedApps = Array.from(appUsageMap.values())
+      .map((entry) => ({
+        appName: entry.appName,
+        durationSeconds: Math.round(entry.durationMs / 1000),
+        category: entry.category,
+      }))
+      .filter((entry) => entry.durationSeconds > 0)
+      .sort(
+        (a, b) =>
+          b.durationSeconds - a.durationSeconds ||
+          a.appName.localeCompare(b.appName)
+      );
 
     const totalTrackedMs = productiveMs + neutralMs + unproductiveMs;
 
@@ -1099,6 +1127,8 @@ export const getSessionDetails = async (req, res) => {
       unproductivePercent,
 
       chartData,
+
+      usedApps,
 
       screenshots: enrichedScreenshots,
 

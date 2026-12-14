@@ -9,12 +9,32 @@ import { HiClock } from "react-icons/hi2";
 import { HiBriefcase } from "react-icons/hi2";
 import { BsFillBarChartFill } from "react-icons/bs";
 
+type SessionUsedApp = {
+    appName: string;
+    durationSeconds: number;
+    category?: string;
+};
+
 type Props = {
     open: boolean;
     onClose: () => void;
-    detailsData: any;
+    detailsData: {
+        usedApps?: SessionUsedApp[];
+        [key: string]: any;
+    } | null;
     timezone?: string | undefined;
 };
+
+function formatUsedAppDuration(seconds: number): string {
+    const safe = Math.max(0, Math.round(Number(seconds) || 0));
+    if (safe <= 0) return "< 1m";
+    const hours = Math.floor(safe / 3600);
+    const minutes = Math.floor((safe % 3600) / 60);
+    if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+    if (hours > 0) return `${hours}h`;
+    if (minutes > 0) return `${minutes}m`;
+    return `${safe}s`;
+}
 
 export default function SessionDetailsModal({
     open,
@@ -30,6 +50,28 @@ export default function SessionDetailsModal({
 
     const [selectedIndex, setSelectedIndex] =
         useState(0);
+
+    const detailsScopeKey = `${open ? "open" : "closed"}::${String(detailsData?.startTime || "")}::${String(detailsData?.endTime || "")}`;
+    const [tabState, setTabState] = useState<{
+        scopeKey: string;
+        tab: "activity" | "apps";
+    }>({
+        scopeKey: "",
+        tab: "activity",
+    });
+    const activeDetailsTab: "activity" | "apps" =
+        tabState.scopeKey === detailsScopeKey ? tabState.tab : "activity";
+
+    const usedApps: SessionUsedApp[] = Array.isArray(detailsData?.usedApps)
+        ? detailsData.usedApps.filter(
+            (app: any): app is SessionUsedApp =>
+                Boolean(app && typeof app.appName === "string" && app.appName.trim())
+        )
+        : [];
+    const maxUsedAppDuration = usedApps.reduce(
+        (max, app) => Math.max(max, Number(app.durationSeconds) || 0),
+        0
+    );
 
     useEffect(() => {
         setSelectedScreenshot(null);
@@ -297,81 +339,204 @@ export default function SessionDetailsModal({
 
                     </div>
 
-                    {/* Empty Right Panel */}
+                    {/* Right Details Panel */}
                     <div className="border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 rounded-xl p-4">
 
-                        <h3 className="text-base font-semibold text-slate-700 dark:text-slate-200 mb-2.5">
-                            Activity Details
-                        </h3>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <div
+                                role="tablist"
+                                aria-label="Activity details view"
+                                className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-900/80 p-0.5 border border-gray-200 dark:border-slate-700"
+                            >
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeDetailsTab === "activity"}
+                                    onClick={() =>
+                                        setTabState({
+                                            scopeKey: detailsScopeKey,
+                                            tab: "activity",
+                                        })
+                                    }
+                                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                                        activeDetailsTab === "activity"
+                                            ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
+                                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                                    }`}
+                                >
+                                    Activity Levels
+                                </button>
 
-                        <div className="space-y-2.5">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeDetailsTab === "apps"}
+                                    onClick={() =>
+                                        setTabState({
+                                            scopeKey: detailsScopeKey,
+                                            tab: "apps",
+                                        })
+                                    }
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                                        activeDetailsTab === "apps"
+                                            ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
+                                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                                    }`}
+                                >
+                                    <span>Used Applications</span>
+                                    {usedApps.length > 0 && (
+                                        <span className="rounded-full bg-indigo-50 dark:bg-indigo-950/70 px-1.5 text-[10px] font-bold tabular-nums text-indigo-600 dark:text-indigo-300">
+                                            {usedApps.length}
+                                        </span>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
 
-                            <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200/60 dark:border-green-800/50">
+                        <div className="h-[195px] overflow-y-auto overscroll-contain pr-1">
+                            {activeDetailsTab === "activity" ? (
+                                <div className="space-y-2.5">
 
-                                <div className="flex items-center gap-2.5">
+                                    <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200/60 dark:border-green-800/50">
 
-                                    <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
+                                        <div className="flex items-center gap-2.5">
 
-                                    <span className="font-medium text-sm text-slate-700 dark:text-slate-200">
-                                        High Activity
-                                    </span>
+                                            <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
+
+                                            <span className="font-medium text-sm text-slate-700 dark:text-slate-200">
+                                                High Activity
+                                            </span>
+
+                                        </div>
+
+                                        <span className="font-bold text-sm text-green-600 dark:text-green-400">
+                                            {highActivity} - ({highPercent}%)
+                                        </span>
+
+                                    </div>
+
+                                    <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/50">
+
+                                        <div className="flex items-center gap-2.5">
+
+                                            <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+
+                                            <span className="font-medium text-sm text-slate-700 dark:text-slate-200">
+                                                Medium Activity
+                                            </span>
+
+                                        </div>
+
+                                        <span className="font-bold text-sm text-amber-600 dark:text-amber-400">
+                                            {mediumActivity} - ({mediumPercent}%)
+                                        </span>
+
+                                    </div>
+
+                                    <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200/60 dark:border-red-800/50">
+
+                                        <div className="flex items-center gap-2.5">
+
+                                            <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
+
+                                            <span className="font-medium text-sm text-slate-700 dark:text-slate-200">
+                                                Low Activity
+                                            </span>
+
+                                        </div>
+
+                                        <span className="font-bold text-sm text-red-600 dark:text-red-400">
+                                            {lowActivity} - ({lowPercent}%)
+                                        </span>
+
+                                    </div>
+
+                                    <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+
+                                        <span className="font-medium text-sm text-slate-700 dark:text-slate-200">
+                                            Total Screenshots
+                                        </span>
+
+                                        <span className="font-bold text-sm text-indigo-600 dark:text-indigo-400">
+                                            {screenshots.length}
+                                        </span>
+
+                                    </div>
 
                                 </div>
-
-                                <span className="font-bold text-sm text-green-600 dark:text-green-400">
-                                    {highActivity} - ({highPercent}%)
-                                </span>
-
-                            </div>
-
-                            <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/50">
-
-                                <div className="flex items-center gap-2.5">
-
-                                    <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-
-                                    <span className="font-medium text-sm text-slate-700 dark:text-slate-200">
-                                        Medium Activity
-                                    </span>
-
+                            ) : usedApps.length === 0 ? (
+                                <div className="h-full flex items-center justify-center rounded-lg border border-dashed border-gray-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 px-4 text-center">
+                                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                        No application usage recorded for this session.
+                                    </p>
                                 </div>
+                            ) : (
+                                <div className="divide-y divide-gray-100 dark:divide-slate-700/60 rounded-lg border border-gray-200 dark:border-slate-700 overflow-hidden">
+                                    {usedApps.map((app, index) => {
+                                        const category =
+                                            app.category === "productive" || app.category === "unproductive"
+                                                ? app.category
+                                                : "neutral";
+                                        const badgeColor =
+                                            category === "productive"
+                                                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                                                : category === "unproductive"
+                                                    ? "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                                                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700";
+                                        const barColor =
+                                            category === "productive"
+                                                ? "bg-emerald-500"
+                                                : category === "unproductive"
+                                                    ? "bg-rose-500"
+                                                    : "bg-indigo-500 dark:bg-indigo-400";
+                                        const initial = app.appName.trim().charAt(0).toUpperCase() || "A";
+                                        const pctOfTop =
+                                            maxUsedAppDuration > 0
+                                                ? Math.round(((Number(app.durationSeconds) || 0) / maxUsedAppDuration) * 100)
+                                                : 0;
 
-                                <span className="font-bold text-sm text-amber-600 dark:text-amber-400">
-                                    {mediumActivity} - ({mediumPercent}%)
-                                </span>
+                                        return (
+                                            <div
+                                                key={`${app.appName}-${index}`}
+                                                className="p-2.5 bg-white dark:bg-slate-900/40 hover:bg-gray-50/80 dark:hover:bg-slate-800/70 transition-colors"
+                                            >
+                                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                        <div className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-slate-800 border border-gray-200/70 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-gray-700 dark:text-slate-200 shrink-0">
+                                                            {initial}
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5 min-w-0">
+                                                            <span
+                                                                className="text-xs font-semibold text-gray-900 dark:text-white truncate"
+                                                                title={app.appName}
+                                                            >
+                                                                {app.appName}
+                                                            </span>
+                                                            <span
+                                                                className={`shrink-0 px-1.5 py-0.2 rounded text-[10px] font-semibold border capitalize ${badgeColor}`}
+                                                            >
+                                                                {category}
+                                                            </span>
+                                                        </div>
+                                                    </div>
 
-                            </div>
+                                                    <span className="text-xs font-bold tabular-nums text-gray-900 dark:text-white shrink-0">
+                                                        {formatUsedAppDuration(app.durationSeconds)}
+                                                    </span>
+                                                </div>
 
-                            <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200/60 dark:border-red-800/50">
-
-                                <div className="flex items-center gap-2.5">
-
-                                    <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
-
-                                    <span className="font-medium text-sm text-slate-700 dark:text-slate-200">
-                                        Low Activity
-                                    </span>
-
+                                                <div className="w-full bg-gray-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                                                    <div
+                                                        style={{ width: `${Math.min(100, Math.max(3, pctOfTop))}%` }}
+                                                        className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                                                        title={`${pctOfTop}% of top application`}
+                                                    />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-
-                                <span className="font-bold text-sm text-red-600 dark:text-red-400">
-                                    {lowActivity} - ({lowPercent}%)
-                                </span>
-
-                            </div>
-
-                            <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
-
-                                <span className="font-medium text-sm text-slate-700 dark:text-slate-200">
-                                    Total Screenshots
-                                </span>
-
-                                <span className="font-bold text-sm text-indigo-600 dark:text-indigo-400">
-                                    {screenshots.length}
-                                </span>
-
-                            </div>
-
+                            )}
                         </div>
 
                     </div>
