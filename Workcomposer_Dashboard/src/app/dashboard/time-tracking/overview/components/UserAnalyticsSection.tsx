@@ -497,6 +497,7 @@ export default function UserAnalyticsSection({
                     w-full
                     min-w-0
                     grid-cols-1
+                    items-stretch
                     gap-5
                     overflow-visible
                     ${canViewScreenshots ? "xl:grid-cols-12" : "xl:grid-cols-8"}
@@ -504,7 +505,7 @@ export default function UserAnalyticsSection({
             >
                 {/* SCREENSHOTS */}
                 {canViewScreenshots && (
-                    <div className="w-full min-w-0 xl:col-span-3">
+                    <div className="w-full min-w-0 h-full flex flex-col xl:col-span-3">
                         <ScreenshotPreview
                             userId={userId}
                             selectedDate={selectedDate}
@@ -518,6 +519,9 @@ export default function UserAnalyticsSection({
                     className={`
                         w-full
                         min-w-0
+                        h-full
+                        flex
+                        flex-col
                         ${canViewScreenshots ? "xl:col-span-3" : "xl:col-span-3"}
                     `}
                 >
@@ -533,20 +537,23 @@ export default function UserAnalyticsSection({
                     className={`
                         w-full
                         min-w-0
+                        h-full
+                        flex
+                        flex-col
                         ${canViewScreenshots ? "xl:col-span-3" : "xl:col-span-2"}
                     `}
                 >
-                    <div className="w-full min-w-0">
-                        <div className="flex items-center justify-between mb-2">
-                            <h3 className="text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap">
+                    <div className="w-full min-w-0 h-full flex flex-col">
+                        <div className="flex h-8 items-center justify-between gap-2 mb-2 min-w-0">
+                            <h3 className="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-white">
                                 Productivity
                             </h3>
-                            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 rounded px-2 py-0.5 border border-emerald-200 dark:border-emerald-800/60">
+                            <span className="shrink-0 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 rounded px-2 py-0.5 border border-emerald-200 dark:border-emerald-800/60">
                                 {analyticsData.productivity.productivePercent}% Prod
                             </span>
                         </div>
 
-                        <div className="bg-white dark:bg-slate-800/80 rounded-lg p-3 min-h-[160px] flex flex-col justify-between">
+                        <div className="bg-white dark:bg-slate-800/80 rounded-lg border border-gray-200/70 dark:border-[#22324D] p-3 flex-1 min-h-[168px] flex flex-col justify-between">
                             <div className="space-y-1.5">
                                 <div className="flex items-center justify-between text-xs text-gray-500 dark:text-slate-400">
                                     <span className="font-medium">Ratio Breakdown</span>
@@ -648,6 +655,9 @@ export default function UserAnalyticsSection({
                     className={`
                         w-full
                         min-w-0
+                        h-full
+                        flex
+                        flex-col
                         ${canViewScreenshots ? "xl:col-span-3" : "xl:col-span-3"}
                     `}
                 >

@@ -72,25 +72,26 @@ export default function TopAppsPreview({
     };
 
     return (
-        <div className="w-full min-w-0">
-            <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap">
+        <div className="w-full min-w-0 h-full flex flex-col">
+            <div className="flex h-8 items-center justify-between gap-2 mb-2 min-w-0">
+                <h3 className="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-white">
                     Top apps by usage
                 </h3>
 
                 <button
+                    type="button"
                     title="View all"
                     onClick={() =>
                         navigateToReport("usage", "/dashboard/time-tracking/usage")
                     }
-                    className="text-xs font-semibold cursor-pointer text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded px-2 py-1 shadow-sm transition-colors">
+                    className="shrink-0 text-xs font-semibold cursor-pointer text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 border border-indigo-200/80 dark:border-indigo-800/50 rounded px-2.5 py-1 shadow-2xs transition-colors">
                     View all
                 </button>
             </div>
 
-            <div className="bg-white dark:bg-slate-800/80 rounded-lg p-2">
+            <div className="bg-white dark:bg-slate-800/80 rounded-lg border border-gray-200/70 dark:border-[#22324D] p-2.5 flex-1 min-h-[168px] flex flex-col justify-center">
 
-                <div className="flex items-center gap-2 mt-1.5">
+                <div className="flex items-center gap-2 min-w-0">
 
                     {/* Chart */}
                     <div className="shrink-0">
@@ -105,7 +106,7 @@ export default function TopAppsPreview({
 
                     {/* Apps */}
                     <div className="flex-1 min-w-0">
-                        <div className="space-y-1.5 h-[125px] overflow-y-auto overflow-x-hidden pr-1 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700/80">
+                        <div className="space-y-1.5 h-[136px] overflow-y-auto overflow-x-hidden pr-1 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700/80">
                             {apps.length > 0 ? (
                                 apps.map((app, index) => (
                                     <div

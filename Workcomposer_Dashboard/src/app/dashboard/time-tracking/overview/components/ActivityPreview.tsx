@@ -111,10 +111,10 @@ export default function ActivityPreview({
     );
 
     return (
-        <div className="w-full min-w-0 max-w-full overflow-hidden">
+        <div className="w-full min-w-0 max-w-full h-full flex flex-col overflow-visible">
             {/* Header */}
-            <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
-                <h3 className="min-w-0 truncate text-lg font-semibold text-gray-900 dark:text-white">
+            <div className="mb-2 flex h-8 min-w-0 items-center justify-between gap-2">
+                <h3 className="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-white">
                     Activity Levels
                 </h3>
 
@@ -122,7 +122,7 @@ export default function ActivityPreview({
                     type="button"
                     title="View details"
                     onClick={() => setIsModalOpen(true)}
-                    className="shrink-0 cursor-pointer rounded bg-indigo-50 dark:bg-indigo-950/60 px-2 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 shadow-sm transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
+                    className="shrink-0 cursor-pointer rounded border border-indigo-200/80 dark:border-indigo-800/50 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 shadow-2xs transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-900/70"
                 >
                     View Details
                 </button>
@@ -134,11 +134,19 @@ export default function ActivityPreview({
                     w-full
                     min-w-0
                     max-w-full
-                    overflow-hidden
+                    flex-1
+                    min-h-[168px]
+                    flex
+                    flex-col
+                    justify-between
+                    overflow-visible
                     rounded-lg
+                    border
+                    border-gray-200/70
+                    dark:border-[#22324D]
                     bg-white
                     dark:bg-slate-800/80
-                    p-1.5
+                    p-2.5
                 "
             >
                 {/* Score */}

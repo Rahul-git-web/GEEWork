@@ -149,9 +149,9 @@ export default function ScreenshotPreview({
             : null;
 
     return (
-        <div className="w-full min-w-0">
-            <div className="flex items-center justify-between mb-2">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white whitespace-nowrap">
+        <div className="w-full min-w-0 h-full flex flex-col">
+            <div className="flex h-8 items-center justify-between gap-2 mb-2 min-w-0">
+                <h3 className="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-white">
                     Screenshots
                 </h3>
 
@@ -164,22 +164,22 @@ export default function ScreenshotPreview({
                             "/dashboard/time-tracking/screenshots"
                         );
                     }}
-                    className="text-xs font-semibold cursor-pointer text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 border border-indigo-200/80 dark:border-indigo-800/50 rounded px-2.5 py-1 shadow-2xs transition-colors"
+                    className="shrink-0 text-xs font-semibold cursor-pointer text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 border border-indigo-200/80 dark:border-indigo-800/50 rounded px-2.5 py-1 shadow-2xs transition-colors"
                 >
                     View all
                 </button>
             </div>
 
-            <div className="rounded-lg">
-                <div className="grid grid-cols-3 gap-3">
-                    {screenshots.length === 0 ? (
-                        <div className="col-span-3 flex items-center justify-center h-32 border border-dashed border-gray-300 dark:border-[#22324D] rounded-lg bg-white dark:bg-[#0F172A]">
-                            <p className="text-sm text-gray-500 dark:text-slate-400">
-                                No screenshots captured for this day
-                            </p>
-                        </div>
-                    ) : (
-                        screenshots.map((shot, index) => {
+            <div className="flex-1 min-h-[168px] flex flex-col rounded-lg">
+                {screenshots.length === 0 ? (
+                    <div className="flex-1 flex items-center justify-center border border-dashed border-gray-300 dark:border-[#22324D] rounded-lg bg-white dark:bg-[#0F172A] px-3 text-center">
+                        <p className="text-sm text-gray-500 dark:text-slate-400">
+                            No screenshots captured for this day
+                        </p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-3 gap-3 max-h-[168px] overflow-y-auto overscroll-contain pr-0.5">
+                        {screenshots.map((shot, index) => {
                             const score = Math.min(
                                 100,
                                 Math.max(0, Number(shot?.activityScore) || 0)
@@ -242,8 +242,9 @@ export default function ScreenshotPreview({
                                 </button>
                             );
                         })
-                    )}
-                </div>
+                    }
+                    </div>
+                )}
             </div>
 
             {selectedShot && selectedShotIndex !== null && (
