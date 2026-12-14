@@ -223,9 +223,13 @@ export default function ReportsModule() {
             <div className="flex-1 flex flex-col min-h-0 h-full pt-4 xl:pt-3">
 
                 <div className="flex-1 flex flex-col min-h-0">
-                    {activeReport !== "home" && (
-                        <div className="relative z-30 shrink-0">
-                            <div className="px-4 sm:px-6 lg:px-8">
+                    <div className="flex-1 overflow-y-auto min-h-0">
+                        {activeReport === "home" ? (
+                            reportComponents[
+                                activeReport as keyof typeof reportComponents
+                            ]
+                        ) : (
+                            <div className="px-4 sm:px-6 lg:px-8 pb-6">
                                 <OverviewHeader
                                     date={date}
                                     setDate={setDate}
@@ -244,20 +248,6 @@ export default function ReportsModule() {
                                     onRefresh={handleRefresh}
                                     isRefreshing={isRefreshing}
                                 />
-                            </div>
-                        </div>
-                    )}
-
-                    <div
-                        className="flex-1 overflow-y-auto min-h-0"
-                        style={{ "--overview-header-height": "0px" } as React.CSSProperties}
-                    >
-                        {activeReport === "home" ? (
-                            reportComponents[
-                                activeReport as keyof typeof reportComponents
-                            ]
-                        ) : (
-                            <div className="px-4 sm:px-6 lg:px-8 pb-6">
                                 {reportComponents[
                                     activeReport as keyof typeof reportComponents
                                 ]}
