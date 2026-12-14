@@ -30,7 +30,7 @@ const MAX_SCREENSHOT_LOOKBACK_MS = 10 * 60 * 1000;
  * Enrich screenshot records with secondary applications used during each screenshot's
  * capture interval via a single batched UsageLog query across all returned users/ranges.
  */
-async function enrichScreenshotsWithOtherApps(screenshots = []) {
+export async function enrichScreenshotsWithOtherApps(screenshots = []) {
   if (!Array.isArray(screenshots) || screenshots.length === 0) {
     return [];
   }

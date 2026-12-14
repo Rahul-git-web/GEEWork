@@ -12,6 +12,7 @@ import { activityRepository } from "../db/repositories/activity.repository.js";
 import { sessionRepository } from "../db/repositories/session.repository.js";
 import { normalizeId } from "../security/effectiveAuthContext.js";
 import { isDuplicateKeyError } from "../db/errors.js";
+import { enrichScreenshotsWithOtherApps } from "./screenshot.controller.js";
 import {
   resolveUserTimezone,
   getZonedDayRange,
@@ -1084,6 +1085,8 @@ export const getSessionDetails = async (req, res) => {
       value,
     }));
 
+    const enrichedScreenshots = await enrichScreenshotsWithOtherApps(screenshots);
+
     return res.json({
       success: true,
 
@@ -1097,7 +1100,7 @@ export const getSessionDetails = async (req, res) => {
 
       chartData,
 
-      screenshots,
+      screenshots: enrichedScreenshots,
 
       startTime,
       endTime,
