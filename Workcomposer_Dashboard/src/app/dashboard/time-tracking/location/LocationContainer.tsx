@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import API from "@/api";
-import LiveMap from "./LiveMap";
 import { formatDateForApi } from "@/utils/appTimezone";
 import { useTimeTracking } from "@/context/TimeTrackingContext";
 import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
+
+const LiveMap = dynamic(() => import("./LiveMap"), { ssr: false });
 
 function buildLocationsSignature(list: any[]): string {
     if (!Array.isArray(list) || list.length === 0) return "";

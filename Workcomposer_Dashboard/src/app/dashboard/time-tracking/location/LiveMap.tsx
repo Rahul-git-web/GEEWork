@@ -94,32 +94,53 @@ function FitBounds({ locations }: { locations: any[] }) {
         if (locations.length === 0) return;
         if (idsKey === prevIdsRef.current) return; // same users already fitted — don't fight the user's zoom/pan
 
+        let cancelled = false;
         const bounds = L.latLngBounds(
             locations.map((location) => [location.latitude, location.longitude])
         );
 
-        map.fitBounds(bounds, {
-            padding: [60, 60],
-            maxZoom: 17,
-            animate: true,
+        map.whenReady(() => {
+            if (cancelled) return;
+            map.invalidateSize({ animate: false });
+            map.fitBounds(bounds, {
+                padding: [60, 60],
+                maxZoom: 17,
+                animate: false,
+            });
+            prevIdsRef.current = idsKey;
         });
 
-        prevIdsRef.current = idsKey;
+        return () => {
+            cancelled = true;
+        };
     }, [idsKey, map, locations]);
 
     return null;
 }
 
-function MapResizeHandler() {
+function MapResizeHandler({
+    mapType,
+    locationCount,
+}: {
+    mapType: "street" | "satellite";
+    locationCount: number;
+}) {
     const map = useMap();
 
     useEffect(() => {
+        let cancelled = false;
         const container = map.getContainer();
         const handleResize = () => {
+            if (cancelled) return;
             map.invalidateSize({ animate: false });
         };
 
         const rafId = window.requestAnimationFrame(handleResize);
+        const timer150 = window.setTimeout(handleResize, 150);
+        const timer350 = window.setTimeout(handleResize, 350);
+
+        map.whenReady(handleResize);
+
         let ro: ResizeObserver | null = null;
         if (typeof ResizeObserver !== "undefined" && container) {
             ro = new ResizeObserver(handleResize);
@@ -128,11 +149,23 @@ function MapResizeHandler() {
         window.addEventListener("resize", handleResize);
 
         return () => {
+            cancelled = true;
             window.cancelAnimationFrame(rafId);
+            window.clearTimeout(timer150);
+            window.clearTimeout(timer350);
             ro?.disconnect();
             window.removeEventListener("resize", handleResize);
         };
     }, [map]);
+
+    useEffect(() => {
+        const rafId = window.requestAnimationFrame(() => {
+            map.invalidateSize({ animate: false });
+        });
+        return () => {
+            window.cancelAnimationFrame(rafId);
+        };
+    }, [map, mapType, locationCount]);
 
     return null;
 }
@@ -452,6 +485,32 @@ export default function LiveMap({
     const [popupMaxWidth, setPopupMaxWidth] = useState(340);
     const [popupMinWidth, setPopupMinWidth] = useState(300);
 
+    const tileErrorHandler = useMemo(
+        () => ({
+            tileerror: (event: L.TileErrorEvent) => {
+                const tile = event?.tile as
+                    | (HTMLImageElement & { dataset?: DOMStringMap })
+                    | undefined;
+                if (!tile || tile.dataset?.retried === "1") return;
+                if (tile.dataset) {
+                    tile.dataset.retried = "1";
+                }
+                const currentSrc = tile.src;
+                if (!currentSrc) return;
+                window.setTimeout(() => {
+                    try {
+                        const url = new URL(currentSrc);
+                        url.searchParams.set("_retry", String(Date.now()));
+                        tile.src = url.toString();
+                    } catch {
+                        tile.src = currentSrc;
+                    }
+                }, 300);
+            },
+        }),
+        []
+    );
+
     useEffect(() => {
         const updatePopupSize = () => {
             const isSmall = window.innerWidth < 480;
@@ -587,7 +646,7 @@ export default function LiveMap({
     }, [locations, selectedUserId, activeLocation]);
 
     return (
-        <section className="bg-gray-100 dark:bg-[#090F1D] pt-4 pb-6">
+        <section className="bg-gray-100 dark:bg-[#090F1D] pt-2 pb-4">
             <div className="overflow-hidden rounded-3xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm">
                 <div className="border-b border-gray-200 dark:border-[#22324D] px-5 py-4">
                     <div className="flex flex-wrap items-start justify-between gap-4">
@@ -627,7 +686,7 @@ export default function LiveMap({
                 </div>
 
                 <div className="px-2 py-2">
-                    <div className="relative z-0 isolate h-[calc(100vh-20rem)] min-h-[30rem] overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm">
+                    <div className="relative z-0 isolate h-[calc(100vh-22rem)] min-h-[25rem] overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-slate-100 dark:bg-[#0F172A] shadow-sm">
 
                         <div className="absolute top-4 right-4 z-[1000]">
                             <div className="inline-flex rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#1E293B] overflow-hidden shadow-md">
@@ -669,12 +728,16 @@ export default function LiveMap({
                             doubleClickZoom={true}
                             touchZoom={true}
                             dragging={true}
-                            className="h-full w-full"
+                            className="h-full w-full !bg-slate-100 dark:!bg-[#0F172A]"
                         >
-                            <MapResizeHandler />
+                            <MapResizeHandler
+                                mapType={mapType}
+                                locationCount={locations.length}
+                            />
                             <FitBounds locations={locations} />
 
                             <TileLayer
+                                key={mapType}
                                 attribution={
                                     mapType === "street"
                                         ? '&copy; OpenStreetMap contributors'
@@ -685,6 +748,11 @@ export default function LiveMap({
                                         ? "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                                         : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
                                 }
+                                maxNativeZoom={mapType === "street" ? 19 : 18}
+                                maxZoom={22}
+                                keepBuffer={4}
+                                updateWhenIdle={false}
+                                eventHandlers={tileErrorHandler}
                             />
 
                             {activeLocation && activeLocation.accuracy ? (
