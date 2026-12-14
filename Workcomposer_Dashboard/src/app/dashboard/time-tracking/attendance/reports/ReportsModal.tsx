@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import API from "@/api";
 import { Loader2 } from "lucide-react";
 import { BarChart3, CircleCheck, Download } from "lucide-react";
 import { AiOutlineFileText } from "react-icons/ai";
+
+const emptySubscribe = () => () => {};
 
 type Props = {
     open: boolean;
@@ -23,6 +26,7 @@ export default function ReportsModal({
 
     const [reports, setReports] = useState<any[]>([]);
     const hasGeneratedRef = useRef(false);
+    const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
 
     const fetchReports = async () => {
@@ -76,7 +80,7 @@ export default function ReportsModal({
         onGenerate();
     }, [open, autoGenerate, onGenerate]);
 
-    if (!open) return null;
+    if (!mounted || !open || typeof document === "undefined") return null;
 
     const latestCompletedReport = reports.find(
         (report) => report.status === "done"
@@ -120,7 +124,7 @@ export default function ReportsModal({
         }
     };
 
-    return (
+    return createPortal(
         <>
             <div
                 className="fixed inset-0 z-[99999] bg-black/40 backdrop-blur-sm overflow-y-auto p-4"
@@ -344,7 +348,8 @@ export default function ReportsModal({
 
                 </div>
             </div>
-        </>
+        </>,
+        document.body
     )
 }
 

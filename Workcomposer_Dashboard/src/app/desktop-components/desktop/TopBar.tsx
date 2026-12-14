@@ -1,7 +1,8 @@
 "use client";
 
 import { Clipboard, Clock, CirclePause, FileText, Play, Square } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useProject } from "@/context/ProjectContext";
 import { useDesktop } from "@/context/DesktopContext";
 import { useTimer } from "@/context/TimerContext";
@@ -10,8 +11,12 @@ import DailyWorkReport from "@/components/reports/DailyWorkReport";
 import API from "@/api";
 import toast from "react-hot-toast";
 
+const emptySubscribe = () => () => {};
+
 export default function TopBar() {
 
+
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const {
     selectedProject,
@@ -597,12 +602,15 @@ export default function TopBar() {
       {/* =====================================================
         FINISH MODAL
     ====================================================== */}
-      {showFinishModal && (
-        <div
-          className="
+      {mounted &&
+        showFinishModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="
           fixed
           inset-0
-          z-50
+          z-[99999]
 
           flex
           items-center
@@ -612,9 +620,9 @@ export default function TopBar() {
 
           px-4
         "
-        >
-          <div
-            className="
+          >
+            <div
+              className="
             w-full
             max-w-[420px]
 
@@ -630,33 +638,33 @@ export default function TopBar() {
 
             shadow-2xl
           "
-          >
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-              Finish your workday?
-            </h2>
+            >
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                Finish your workday?
+              </h2>
 
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-              This will stop any active timer, finalize today&apos;s attendance,
-              and generate your End-of-Day Summary email. You won&apos;t be able
-              to start tracking again until tomorrow.
-            </p>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                This will stop any active timer, finalize today&apos;s attendance,
+                and generate your End-of-Day Summary email. You won&apos;t be able
+                to start tracking again until tomorrow.
+              </p>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <ReportStat
-                label="Worked Today"
-                value={formatDuration(displayedWorkSeconds)}
-              />
-              <ReportStat
-                label="Break Time"
-                value={formatDuration(todayBreakSeconds)}
-              />
-            </div>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <ReportStat
+                  label="Worked Today"
+                  value={formatDuration(displayedWorkSeconds)}
+                />
+                <ReportStat
+                  label="Break Time"
+                  value={formatDuration(todayBreakSeconds)}
+                />
+              </div>
 
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowFinishModal(false)}
-                disabled={finishing}
-                className="
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  onClick={() => setShowFinishModal(false)}
+                  disabled={finishing}
+                  className="
                 px-4
                 py-2
 
@@ -673,14 +681,14 @@ export default function TopBar() {
                 hover:bg-gray-200
                 dark:hover:bg-[#30445A]
               "
-              >
-                Cancel
-              </button>
+                >
+                  Cancel
+                </button>
 
-              <button
-                onClick={handleFinishDay}
-                disabled={finishing}
-                className="
+                <button
+                  onClick={handleFinishDay}
+                  disabled={finishing}
+                  className="
                 px-4
                 py-2
 
@@ -696,13 +704,14 @@ export default function TopBar() {
 
                 disabled:opacity-50
               "
-              >
-                {finishing ? "Finishing..." : "Finish Day"}
-              </button>
+                >
+                  {finishing ? "Finishing..." : "Finish Day"}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {showDailyReport && dailyReport && (
         <DailyWorkReport

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import {
   CheckCircle2,
@@ -14,6 +15,8 @@ import {
   AppWindow,
 } from "lucide-react";
 
+const emptySubscribe = () => () => {};
+
 type DailyWorkReportProps = {
   report: any;
   emailSent?: boolean | null;
@@ -26,6 +29,7 @@ export default function DailyWorkReport({
   onClose,
 }: DailyWorkReportProps) {
   const [copied, setCopied] = useState(false);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const summary = report?.summary || {};
   const activity = report?.activity || {};
@@ -78,7 +82,9 @@ export default function DailyWorkReport({
     }
   };
 
-  return (
+  if (!mounted || typeof document === "undefined") return null;
+
+  return createPortal(
     <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-3 sm:p-5">
       <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-[#263852] bg-white dark:bg-[#16253D] text-gray-900 dark:text-white shadow-2xl">
         {/* Header */}
@@ -457,7 +463,8 @@ export default function DailyWorkReport({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
