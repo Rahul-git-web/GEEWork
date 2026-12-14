@@ -457,6 +457,37 @@ export const TimerProvider = ({ children }: Props) => {
     });
   }, [timer, refreshTodayWork, effectiveSettings]);
 
+  const clearTrackingStateAfterMainStop = useCallback(
+    (updateBar = true) => {
+      handlingSleep.current = false;
+      setTimer(null);
+      setIsTracking(false);
+      setIsOnBreak(false);
+      setBreakStartedAt(0);
+      setBreakDuration(0);
+      setDuration(0);
+      setSnapshotTimestamp(0);
+      setStatsSnapshotTimestamp(0);
+      setLastStoppedAt(Date.now());
+      refreshStats();
+      refreshTodayWork();
+
+      if (updateBar) {
+        window.electronAPI?.updateTrackingBar?.({
+          displayedWorkSeconds: snapshotWorkSecondsRef.current,
+          displayedBreakSeconds: snapshotBreakSecondsRef.current,
+          todayWorkSeconds: snapshotWorkSecondsRef.current,
+          todayBreakSeconds: snapshotBreakSecondsRef.current,
+          duration: 0,
+          isTracking: false,
+          isOnBreak: false,
+          status: "stopped",
+        });
+      }
+    },
+    [refreshStats, refreshTodayWork]
+  );
+
   useEffect(() => {
     if (!user) return;
 
@@ -466,11 +497,42 @@ export const TimerProvider = ({ children }: Props) => {
             reason?: string;
             appName?: string;
             isBreak?: boolean;
+            stoppedByMain?: boolean;
+            stopAt?: number;
+            sleptMinutes?: number;
           }) => void
         ) => (() => void) | void)
       | undefined;
 
     const removeListener = onAutoStop?.((payload) => {
+      const reason = payload?.reason;
+      const isMainBoundedStop = Boolean(
+        payload?.stoppedByMain ||
+          reason === "sleep-disabled" ||
+          reason === "sleep-limit-exceeded" ||
+          reason === "os-shutdown" ||
+          reason === "before-quit" ||
+          reason === "power-loss-recovery"
+      );
+
+      if (isMainBoundedStop) {
+        const wasActiveLocally =
+          isTrackingRef.current || isOnBreakRef.current;
+
+        if (wasActiveLocally) {
+          if (reason === "sleep-disabled") {
+            toast("Tracking stopped: sleep tracking is disabled.");
+          } else if (reason === "sleep-limit-exceeded") {
+            toast("Tracking stopped: maximum sleep limit reached.");
+          } else if (reason === "power-loss-recovery") {
+            toast("Recovered tracking session after unexpected shutdown.");
+          }
+        }
+
+        clearTrackingStateAfterMainStop(true);
+        return;
+      }
+
       if (!isTrackingRef.current && !isOnBreakRef.current) return;
 
       if (payload?.reason === "blacklisted") {
@@ -491,7 +553,7 @@ export const TimerProvider = ({ children }: Props) => {
     return () => {
       removeListener?.();
     };
-  }, [user, stop]);
+  }, [user, stop, clearTrackingStateAfterMainStop]);
 
   const fetchDailyWorkReport = useCallback(async (date?: string) => {
     try {
@@ -700,6 +762,8 @@ export const TimerProvider = ({ children }: Props) => {
     const handleTimerStarted = (data: any) => {
       if (!isForCurrentUser(data)) return;
 
+      handlingSleep.current = false;
+
       const timerPayload =
         data?.timer && typeof data.timer === "object" ? data.timer : data;
       const projectId =
@@ -857,16 +921,31 @@ export const TimerProvider = ({ children }: Props) => {
     const interval = setInterval(async () => {
       if (handlingSleep.current) return;
 
-      const sleep = await window.electronAPI?.getLastSleep();
+      const sleep = (await window.electronAPI?.getLastSleep()) as
+        | {
+            sleptMinutes?: number;
+            resumedAt?: number;
+            suspendedAt?: number;
+            stoppedByMain?: boolean;
+            stoppedReason?: string;
+            stopAt?: number;
+          }
+        | null
+        | undefined;
 
       if (!sleep) return;
+
+      if (sleep.stoppedByMain) {
+        clearTrackingStateAfterMainStop(false);
+        return;
+      }
 
       const continueDuringSleep = Boolean(
         effectiveSettings?.tracking?.continueTrackingDuringSleep
       );
 
       if (!continueDuringSleep) {
-        if (sleep.sleptMinutes > 0) {
+        if ((sleep.sleptMinutes || 0) > 0) {
           handlingSleep.current = true;
           stop({ isBreak: false });
         }
@@ -877,7 +956,7 @@ export const TimerProvider = ({ children }: Props) => {
         (effectiveSettings?.tracking?.sleepBreakHours || 0) * 60 +
         (effectiveSettings?.tracking?.sleepBreakMinutes || 0);
 
-      if (allowed > 0 && sleep.sleptMinutes > allowed) {
+      if (allowed > 0 && (sleep.sleptMinutes || 0) > allowed) {
         handlingSleep.current = true;
 
         stop({ isBreak: false });
@@ -889,6 +968,7 @@ export const TimerProvider = ({ children }: Props) => {
     isTracking,
     effectiveSettings,
     stop,
+    clearTrackingStateAfterMainStop,
   ]);
 
   useEffect(() => {

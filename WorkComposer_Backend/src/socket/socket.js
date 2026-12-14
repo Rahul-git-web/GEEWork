@@ -667,80 +667,13 @@ export const initSocket = (server) => {
           return;
         }
 
-        const endTime = new Date();
-        const startTime = timer.startTime ? new Date(timer.startTime) : endTime;
-        const duration = Math.max(0, Math.floor((endTime.getTime() - startTime.getTime()) / 1000));
-
-        const stopResult = await runTransaction(async () => {
-          // Atomically claim the transition from 'running' to 'stopped'
-          const claim = await timerRepository.stopTimerIfRunning(
-            timer._id,
-            {
-              endTime,
-              duration,
-              status: "stopped",
-            },
-            {
-              userId: callerUserId,
-              populateProject: true,
-              populateTask: true,
-            }
-          );
-
-          if (!claim || !claim.claimed || claim.count === 0) {
-            return { claimed: false };
-          }
-
-          const claimedTimer = claim.timer || timer;
-          const claimedStartTime = claimedTimer.startTime ? new Date(claimedTimer.startTime) : startTime;
-
-          const timezone = resolveUserTimezone(socket.user, socket);
-          const sessionDate = getDateInTimezone(claimedStartTime, timezone);
-
-          // Save work session inside transaction
-          await sessionRepository.create({
-            userId: callerUserId,
-            startTime: claimedStartTime,
-            endTime,
-            duration,
-            type: "work",
-            date: sessionDate,
-          });
-
-          // Authoritatively derive tracking project and task from freshly claimed timer state
-          const trackingProjectCandidate =
-            claim.timer && (Object.prototype.hasOwnProperty.call(claim.timer, "project") || Object.prototype.hasOwnProperty.call(claim.timer, "projectId"))
-              ? (claim.timer.project !== undefined ? claim.timer.project : claim.timer.projectId)
-              : (timer.project ?? timer.projectId);
-
-          const trackingTaskCandidate =
-            claim.timer && (Object.prototype.hasOwnProperty.call(claim.timer, "task") || Object.prototype.hasOwnProperty.call(claim.timer, "taskId"))
-              ? (claim.timer.task !== undefined ? claim.timer.task : claim.timer.taskId)
-              : (timer.task ?? timer.taskId);
-
-          const trackingProjectId = normalizeId(trackingProjectCandidate);
-          const trackingTaskId = normalizeId(trackingTaskCandidate);
-
-          // Save project tracking only for task timers inside transaction
-          if (trackingProjectId && trackingTaskId) {
-            await ProjectTracking.create({
-              user: callerUserId,
-              project: trackingProjectId,
-              task: trackingTaskId,
-              startTime: claimedStartTime,
-              endTime,
-              duration,
-              date: claimedStartTime.toISOString().split("T")[0],
-            });
-          }
-
-          const isBreakStop = data?.isBreak === true;
-
-          await userRepository.findByIdAndUpdate(callerUserId, {
-            breakStartTime: isBreakStop ? endTime : null,
-          });
-
-          return { claimed: true, timer: claimedTimer, isBreak: isBreakStop, sessionDate };
+        const stopResult = await finalizeStopTimer({
+          timer,
+          userId: callerUserId,
+          organizationId: callerOrgId,
+          user: socket.user,
+          isBreak: data?.isBreak === true,
+          reason: data?.isBreak === true ? "break-started" : "work-stopped",
         });
 
         if (!stopResult || !stopResult.claimed) {
@@ -750,31 +683,14 @@ export const initSocket = (server) => {
           return;
         }
 
-        // Post-commit side effects executed safely outside the transaction
-        await checkDailyWarning(callerUserId);
-        await updateSyncStatus(callerUserId);
-
-        const resultTimer = {
-          ...stopResult.timer,
-          isBreak: Boolean(stopResult.isBreak),
-        };
-        socket.emit("timerStopped", resultTimer);
-        emitTrackingBroadcast("tracking:stopped", {
-          userId: callerUserId,
-          organizationId: callerOrgId,
-          status: stopResult.isBreak ? "break" : "stopped",
-          isTracking: false,
-          isBreak: Boolean(stopResult.isBreak),
-          timer: stopResult.timer,
-          date: stopResult.sessionDate,
-        });
-        emitSessionUpdated({
-          userId: callerUserId,
-          organizationId: callerOrgId,
-          date: stopResult.sessionDate,
-          type: stopResult.isBreak ? "break-started" : "work-stopped",
-        });
-        if (typeof ack === "function") ack({ success: true, timer: resultTimer, isBreak: Boolean(stopResult.isBreak) });
+        socket.emit("timerStopped", stopResult.resultTimer);
+        if (typeof ack === "function") {
+          ack({
+            success: true,
+            timer: stopResult.resultTimer,
+            isBreak: Boolean(stopResult.isBreak),
+          });
+        }
       } catch (err) {
         console.error("SOCKET stopTimer ERROR:", err.message);
         socket.emit("timerError", "Internal error stopping timer");
@@ -796,6 +712,184 @@ export const initSocket = (server) => {
 };
 
 export const getIO = () => io;
+
+export const finalizeStopTimer = async ({
+  timer,
+  userId,
+  organizationId = null,
+  user = null,
+  deviceId = null,
+  endTime = null,
+  isBreak = false,
+  reason = null,
+} = {}) => {
+  if (!timer) {
+    return { claimed: false };
+  }
+
+  const callerUserId = normalizeId(userId || timer.user || timer.userId);
+  if (!callerUserId) {
+    return { claimed: false };
+  }
+
+  const resolvedUser = user || (await userRepository.findById(callerUserId));
+  const resolvedOrgId = normalizeId(
+    organizationId ||
+      resolvedUser?.organization?._id ||
+      resolvedUser?.organizationId ||
+      resolvedUser?.organization
+  );
+
+  const now = new Date();
+  const startTime = timer.startTime ? new Date(timer.startTime) : now;
+  const candidateEnd = endTime ? new Date(endTime) : now;
+  const clampedMs = Number.isNaN(candidateEnd.getTime())
+    ? now.getTime()
+    : Math.min(now.getTime(), Math.max(startTime.getTime(), candidateEnd.getTime()));
+  const resolvedEndTime = new Date(clampedMs);
+  const duration = Math.max(
+    0,
+    Math.floor((resolvedEndTime.getTime() - startTime.getTime()) / 1000)
+  );
+  const isBreakStop = isBreak === true;
+
+  const stopResult = await runTransaction(async () => {
+    const claim = await timerRepository.stopTimerIfRunning(
+      timer._id || timer.id,
+      {
+        endTime: resolvedEndTime,
+        duration,
+        status: "stopped",
+      },
+      {
+        userId: callerUserId,
+        populateProject: true,
+        populateTask: true,
+      }
+    );
+
+    if (!claim || !claim.claimed || claim.count === 0) {
+      return { claimed: false };
+    }
+
+    const claimedTimer = claim.timer || timer;
+    const claimedStartTime = claimedTimer.startTime
+      ? new Date(claimedTimer.startTime)
+      : startTime;
+
+    const timezone = resolveUserTimezone(resolvedUser, null);
+    const sessionDate = getDateInTimezone(claimedStartTime, timezone);
+
+    await sessionRepository.create({
+      userId: callerUserId,
+      startTime: claimedStartTime,
+      endTime: resolvedEndTime,
+      duration,
+      type: "work",
+      date: sessionDate,
+    });
+
+    const trackingProjectCandidate =
+      claim.timer &&
+      (Object.prototype.hasOwnProperty.call(claim.timer, "project") ||
+        Object.prototype.hasOwnProperty.call(claim.timer, "projectId"))
+        ? claim.timer.project !== undefined
+          ? claim.timer.project
+          : claim.timer.projectId
+        : timer.project ?? timer.projectId;
+
+    const trackingTaskCandidate =
+      claim.timer &&
+      (Object.prototype.hasOwnProperty.call(claim.timer, "task") ||
+        Object.prototype.hasOwnProperty.call(claim.timer, "taskId"))
+        ? claim.timer.task !== undefined
+          ? claim.timer.task
+          : claim.timer.taskId
+        : timer.task ?? timer.taskId;
+
+    const trackingProjectId = normalizeId(trackingProjectCandidate);
+    const trackingTaskId = normalizeId(trackingTaskCandidate);
+
+    if (trackingProjectId && trackingTaskId) {
+      await ProjectTracking.create({
+        user: callerUserId,
+        project: trackingProjectId,
+        task: trackingTaskId,
+        startTime: claimedStartTime,
+        endTime: resolvedEndTime,
+        duration,
+        date: claimedStartTime.toISOString().split("T")[0],
+      });
+    }
+
+    const userPatch = {
+      breakStartTime: isBreakStop ? resolvedEndTime : null,
+    };
+
+    if (deviceId && Array.isArray(resolvedUser?.devices)) {
+      userPatch.devices = resolvedUser.devices.map((d) =>
+        d?.deviceId === deviceId
+          ? {
+              ...(typeof d.toObject === "function" ? d.toObject() : d),
+              isTracking: false,
+              lastSync: now,
+            }
+          : d
+      );
+    }
+
+    await userRepository.findByIdAndUpdate(callerUserId, userPatch);
+
+    return {
+      claimed: true,
+      timer: claimedTimer,
+      isBreak: isBreakStop,
+      sessionDate,
+      endTime: resolvedEndTime,
+    };
+  });
+
+  if (!stopResult || !stopResult.claimed) {
+    return { claimed: false };
+  }
+
+  await checkDailyWarning(callerUserId);
+  await updateSyncStatus(callerUserId);
+
+  const resultTimer = {
+    ...stopResult.timer,
+    isBreak: Boolean(stopResult.isBreak),
+  };
+
+  if (io && callerUserId) {
+    io.to(`user:${callerUserId}`).emit("timerStopped", resultTimer);
+  }
+  emitTrackingBroadcast("tracking:stopped", {
+    userId: callerUserId,
+    organizationId: resolvedOrgId,
+    status: stopResult.isBreak ? "break" : "stopped",
+    isTracking: false,
+    isBreak: Boolean(stopResult.isBreak),
+    timer: stopResult.timer,
+    date: stopResult.sessionDate,
+    extra: reason ? { reason } : {},
+  });
+  emitSessionUpdated({
+    userId: callerUserId,
+    organizationId: resolvedOrgId,
+    date: stopResult.sessionDate,
+    type: reason || (stopResult.isBreak ? "break-started" : "work-stopped"),
+  });
+
+  return {
+    claimed: true,
+    timer: stopResult.timer,
+    resultTimer,
+    isBreak: Boolean(stopResult.isBreak),
+    sessionDate: stopResult.sessionDate,
+    endTime: stopResult.endTime,
+  };
+};
 
 export const buildRoomTargets = ({ userId = null, organizationId = null } = {}) => {
   const rooms = [];

@@ -624,6 +624,12 @@ let currentTaskId = null;
 
 let sleepStartedAt = null;
 let lastSleepInfo = null;
+let isQuitting = false;
+let quitCleanupDone = false;
+let exitStopInProgress = false;
+let exitStopPromise = null;
+let reconcileInProgress = false;
+const ACTIVE_TRACKING_SNAPSHOT_KEY = "activeTrackingSnapshot";
 
 let internetCheckInterval = null;
 
@@ -1055,6 +1061,10 @@ async function sendActivity() {
 
     if (!currentUserId) {
       currentUserId = offlineQueue.getUserIdFromToken(authToken);
+    }
+
+    if (isTracking) {
+      saveActiveTrackingSnapshot();
     }
     if (currentUserId && durableTelemetryQueue.isInitialized()) {
       durableTelemetryQueue.bindUser(currentUserId);
@@ -1500,6 +1510,7 @@ async function handleAuthDeepLink(deepLinkUrl) {
     });
 
     await loadTrackingSettings();
+    await reconcileOrphanedTrackingSnapshot();
     triggerOfflineQueueProcessing();
 
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -1566,6 +1577,7 @@ ipcMain.handle("save-token", async (_, tokens) => {
       });
 
       await loadTrackingSettings();
+      await reconcileOrphanedTrackingSnapshot();
       triggerOfflineQueueProcessing();
     } catch (syncErr) {
       logError(syncErr, "DEVICE REGISTRATION");
@@ -1679,7 +1691,7 @@ async function checkInternet() {
   }
 }
 
-async function updateTrackingStatus(isTracking) {
+async function updateTrackingStatus(isTrackingState, options = {}) {
   try {
     if (!authToken) return;
 
@@ -1690,22 +1702,230 @@ async function updateTrackingStatus(isTracking) {
     await axios.post(
       `${API_BASE_URL}/users/device/${deviceId}/tracking`,
       {
-        isTracking,
+        isTracking: isTrackingState,
       },
       {
+        timeout: Number(options?.timeout) || 3000,
         headers: {
           Authorization: `Bearer ${authToken}`,
         },
       },
     );
 
-    devLog("TRACKING STATUS UPDATED:", isTracking);
+    devLog("TRACKING STATUS UPDATED:", isTrackingState);
   } catch (err) {
     devWarn(
       "FAILED TO UPDATE TRACKING STATUS:",
       err?.response?.data || err.message,
     );
   }
+}
+
+function getSleepTrackingPolicy() {
+  const continueDuringSleep = Boolean(
+    trackingSettings?.tracking?.continueTrackingDuringSleep ??
+      trackingSettings?.continueTrackingDuringSleep,
+  );
+  const sleepHours =
+    Number(
+      trackingSettings?.tracking?.sleepBreakHours ??
+        trackingSettings?.sleepBreakHours ??
+        0,
+    ) || 0;
+  const sleepMinutes =
+    Number(
+      trackingSettings?.tracking?.sleepBreakMinutes ??
+        trackingSettings?.sleepBreakMinutes ??
+        0,
+    ) || 0;
+  return {
+    continueDuringSleep,
+    maxSleepMinutes: Math.max(0, sleepHours * 60 + sleepMinutes),
+  };
+}
+
+function saveActiveTrackingSnapshot(overrides = {}) {
+  try {
+    const existing = store.get(ACTIVE_TRACKING_SNAPSHOT_KEY) || {};
+    const deviceId = getDeviceInfo()?.deviceId || existing.deviceId || null;
+    const now = Date.now();
+    store.set(ACTIVE_TRACKING_SNAPSHOT_KEY, {
+      isTracking: true,
+      userId: currentUserId || existing.userId || null,
+      deviceId,
+      projectId: currentProjectId ?? existing.projectId ?? null,
+      taskId: currentTaskId ?? existing.taskId ?? null,
+      startedAt: overrides.resetStart ? now : existing.startedAt || now,
+      lastActiveAt: Number(overrides.lastActiveAt) || now,
+    });
+  } catch (err) {
+    devWarn("FAILED TO SAVE ACTIVE TRACKING SNAPSHOT:", err?.message || err);
+  }
+}
+
+function clearActiveTrackingSnapshot() {
+  try {
+    store.delete(ACTIVE_TRACKING_SNAPSHOT_KEY);
+  } catch (err) {
+    devWarn("FAILED TO CLEAR ACTIVE TRACKING SNAPSHOT:", err?.message || err);
+  }
+}
+
+async function finalizeServerTimer({
+  endTime = new Date(),
+  isBreak = false,
+  reason = "system-stop",
+  timeout = 2500,
+} = {}) {
+  if (!authToken) return false;
+
+  const deviceId = getDeviceInfo()?.deviceId || null;
+  const resolvedEnd =
+    endTime instanceof Date
+      ? endTime
+      : new Date(
+          typeof endTime === "number" || typeof endTime === "string"
+            ? endTime
+            : Date.now(),
+        );
+  const safeEndIso = Number.isNaN(resolvedEnd.getTime())
+    ? new Date().toISOString()
+    : resolvedEnd.toISOString();
+
+  try {
+    await axios.post(
+      `${API_BASE_URL}/timers/stop`,
+      {
+        finalizeSession: true,
+        endTime: safeEndIso,
+        isBreak: Boolean(isBreak),
+        deviceId,
+        reason,
+      },
+      {
+        timeout,
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+        },
+      },
+    );
+    return true;
+  } catch (err) {
+    devWarn(
+      "FAILED TO FINALIZE SERVER TIMER:",
+      reason,
+      err?.response?.data || err?.message || err,
+    );
+    return false;
+  }
+}
+
+async function reconcileOrphanedTrackingSnapshot() {
+  if (reconcileInProgress || !authToken || isTracking) return;
+
+  const snapshot = store.get(ACTIVE_TRACKING_SNAPSHOT_KEY);
+  if (!snapshot?.isTracking) return;
+
+  reconcileInProgress = true;
+  try {
+    if (!currentUserId) {
+      currentUserId = offlineQueue.getUserIdFromToken(authToken);
+    }
+
+    if (
+      snapshot.userId &&
+      currentUserId &&
+      String(snapshot.userId) !== String(currentUserId)
+    ) {
+      clearActiveTrackingSnapshot();
+      return;
+    }
+
+    const now = Date.now();
+    const recoveryEndMs = Math.min(
+      now,
+      Number(snapshot.lastActiveAt) || now,
+    );
+
+    const stopped = await finalizeServerTimer({
+      endTime: new Date(recoveryEndMs),
+      isBreak: false,
+      reason: "power-loss-recovery",
+      timeout: 4000,
+    });
+
+    if (stopped) {
+      clearActiveTrackingSnapshot();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("auto-stop-tracking", {
+          reason: "power-loss-recovery",
+          isBreak: false,
+          stoppedByMain: true,
+          stopAt: recoveryEndMs,
+        });
+      }
+    }
+  } finally {
+    reconcileInProgress = false;
+  }
+}
+
+async function stopTrackingOnExit(reason = "app-quit") {
+  if (exitStopPromise) return exitStopPromise;
+
+  exitStopPromise = (async () => {
+    exitStopInProgress = true;
+    const stopTime = Date.now();
+    const wasTrackingOrBreak = isTracking || isOnBreak;
+
+    try {
+      if (isTracking) {
+        stopTracking({
+          isBreak: false,
+          skipRemoteDeviceUpdate: true,
+          preserveSnapshot: true,
+        });
+      } else if (isOnBreak) {
+        isOnBreak = false;
+        lastBreakContext = null;
+      }
+
+      const snapshot = store.get(ACTIVE_TRACKING_SNAPSHOT_KEY);
+      if (!authToken) return;
+
+      if (wasTrackingOrBreak || snapshot?.isTracking) {
+        const stopped = await finalizeServerTimer({
+          endTime: new Date(stopTime),
+          isBreak: false,
+          reason,
+          timeout: 2200,
+        });
+
+        if (stopped) {
+          clearActiveTrackingSnapshot();
+        }
+
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          try {
+            mainWindow.webContents.send("auto-stop-tracking", {
+              reason,
+              isBreak: false,
+              stoppedByMain: true,
+              stopAt: stopTime,
+            });
+          } catch {}
+        }
+      } else {
+        await updateTrackingStatus(false, { timeout: 1500 });
+      }
+    } catch (err) {
+      devWarn("STOP TRACKING ON EXIT FAILED:", reason, err?.message || err);
+    } finally {
+      exitStopInProgress = false;
+    }
+  })();
+
+  return exitStopPromise;
 }
 
 ipcMain.on("start-tracking", (_, data) => {
@@ -1761,6 +1981,7 @@ async function startTracking(projectId = null, taskId = null) {
   devLog("WITHIN BREAK:", isWithinScheduledBreak());
 
   resetInputCounters();
+  exitStopPromise = null;
   isTracking = true;
   isOnBreak = false;
   lastBreakContext = null;
@@ -1774,10 +1995,14 @@ async function startTracking(projectId = null, taskId = null) {
     });
   } catch {}
 
-  updateTrackingStatus(true);
-
   currentProjectId = projectId;
   currentTaskId = taskId;
+  saveActiveTrackingSnapshot({
+    resetStart: true,
+    lastActiveAt: lastActivityAt,
+  });
+
+  updateTrackingStatus(true);
 
   startScreenshotInterval();
 
@@ -1828,7 +2053,13 @@ function stopTracking(options = {}) {
     eventGapTracker.onStopTracking();
   } catch {}
 
-  updateTrackingStatus(false);
+  if (!options?.preserveSnapshot) {
+    clearActiveTrackingSnapshot();
+  }
+
+  if (!options?.skipRemoteDeviceUpdate) {
+    updateTrackingStatus(false);
+  }
 
   if (screenshotInterval) {
     clearInterval(screenshotInterval);
@@ -2584,6 +2815,7 @@ function createWindow() {
   });
 
   mainWindow.on("close", (event) => {
+    if (isQuitting) return;
     event.preventDefault();
     mainWindow.hide();
   });
@@ -2664,7 +2896,8 @@ function createAppMenu() {
           label: "Quit",
           accelerator: "Ctrl+Q",
           click() {
-            app.exit();
+            isQuitting = true;
+            app.quit();
           },
         },
       ],
@@ -2985,6 +3218,7 @@ app.whenReady().then(async () => {
       }
       devLog("LOADING TRACKING SETTINGS ON STARTUP");
       await loadTrackingSettings();
+      await reconcileOrphanedTrackingSnapshot();
       triggerOfflineQueueProcessing();
     }
   } catch (error) {
@@ -3136,10 +3370,44 @@ app.whenReady().then(async () => {
   powerMonitor.on("suspend", () => {
     devLog("SYSTEM SLEEP");
 
-    sleepStartedAt = Date.now();
+    const now = Date.now();
+    sleepStartedAt = now;
     try {
       eventGapTracker.onSuspend();
     } catch {}
+
+    const { continueDuringSleep } = getSleepTrackingPolicy();
+    if (!continueDuringSleep) {
+      if (isTracking || isOnBreak) {
+        const wasTracking = isTracking;
+        stopTracking({
+          isBreak: false,
+          preserveSnapshot: wasTracking,
+        });
+
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("auto-stop-tracking", {
+            reason: "sleep-disabled",
+            isBreak: false,
+            stoppedByMain: true,
+            stopAt: now,
+          });
+        }
+
+        void finalizeServerTimer({
+          endTime: new Date(now),
+          isBreak: false,
+          reason: "sleep-disabled",
+          timeout: 2500,
+        }).then((stopped) => {
+          if (stopped) {
+            clearActiveTrackingSnapshot();
+          }
+        });
+      }
+    } else if (isTracking) {
+      saveActiveTrackingSnapshot({ lastActiveAt: now });
+    }
   });
 
   powerMonitor.on("resume", () => {
@@ -3151,16 +3419,142 @@ app.whenReady().then(async () => {
 
     if (!sleepStartedAt) return;
 
-    const sleptMinutes = (Date.now() - sleepStartedAt) / 1000 / 60;
+    const resumedAt = Date.now();
+    const sleepStartMs = sleepStartedAt;
+    const sleptMinutes = Math.max(0, (resumedAt - sleepStartMs) / 1000 / 60);
+    sleepStartedAt = null;
 
     devLog("SLEPT FOR", sleptMinutes, "MINUTES");
 
+    const { continueDuringSleep, maxSleepMinutes } = getSleepTrackingPolicy();
+    const snapshot = store.get(ACTIVE_TRACKING_SNAPSHOT_KEY);
+
+    if (!continueDuringSleep) {
+      if (isTracking || isOnBreak || snapshot?.isTracking) {
+        if (isTracking || isOnBreak) {
+          stopTracking({ isBreak: false, preserveSnapshot: true });
+        }
+
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("auto-stop-tracking", {
+            reason: "sleep-disabled",
+            isBreak: false,
+            stoppedByMain: true,
+            stopAt: sleepStartMs,
+            sleptMinutes,
+          });
+        }
+
+        void finalizeServerTimer({
+          endTime: new Date(sleepStartMs),
+          isBreak: false,
+          reason: "sleep-disabled",
+          timeout: 3000,
+        }).then((stopped) => {
+          if (stopped) {
+            clearActiveTrackingSnapshot();
+          }
+        });
+
+        lastSleepInfo = {
+          sleptMinutes,
+          resumedAt,
+          suspendedAt: sleepStartMs,
+          stoppedByMain: true,
+          stoppedReason: "sleep-disabled",
+          stopAt: sleepStartMs,
+        };
+        return;
+      }
+
+      lastSleepInfo = {
+        sleptMinutes,
+        resumedAt,
+        suspendedAt: sleepStartMs,
+        stoppedByMain: false,
+      };
+      return;
+    }
+
+    if (
+      maxSleepMinutes > 0 &&
+      sleptMinutes > maxSleepMinutes &&
+      (isTracking || isOnBreak || snapshot?.isTracking)
+    ) {
+      const boundedStopMs = Math.min(
+        resumedAt,
+        sleepStartMs + maxSleepMinutes * 60 * 1000,
+      );
+
+      if (isTracking || isOnBreak) {
+        stopTracking({ isBreak: false, preserveSnapshot: true });
+      }
+
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("auto-stop-tracking", {
+          reason: "sleep-limit-exceeded",
+          isBreak: false,
+          stoppedByMain: true,
+          stopAt: boundedStopMs,
+          sleptMinutes,
+        });
+      }
+
+      void finalizeServerTimer({
+        endTime: new Date(boundedStopMs),
+        isBreak: false,
+        reason: "sleep-limit-exceeded",
+        timeout: 3000,
+      }).then((stopped) => {
+        if (stopped) {
+          clearActiveTrackingSnapshot();
+        }
+      });
+
+      lastSleepInfo = {
+        sleptMinutes,
+        resumedAt,
+        suspendedAt: sleepStartMs,
+        stoppedByMain: true,
+        stoppedReason: "sleep-limit-exceeded",
+        stopAt: boundedStopMs,
+      };
+      return;
+    }
+
     lastSleepInfo = {
       sleptMinutes,
-      resumedAt: Date.now(),
+      resumedAt,
+      suspendedAt: sleepStartMs,
+      stoppedByMain: false,
     };
+  });
 
-    sleepStartedAt = null;
+  powerMonitor.on("shutdown", (event) => {
+    devLog("SYSTEM SHUTDOWN");
+    isQuitting = true;
+    try {
+      if (typeof event?.preventDefault === "function") {
+        event.preventDefault();
+      }
+    } catch {}
+
+    if (
+      isTracking ||
+      isOnBreak ||
+      store.get(ACTIVE_TRACKING_SNAPSHOT_KEY)?.isTracking
+    ) {
+      Promise.race([
+        stopTrackingOnExit("os-shutdown"),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]).finally(() => {
+        quitCleanupDone = true;
+        app.exit(0);
+      });
+    } else {
+      quitCleanupDone = true;
+      app.exit(0);
+    }
   });
 
   powerMonitor.on("lock-screen", () => {
@@ -3203,7 +3597,8 @@ app.whenReady().then(async () => {
     {
       label: "Quit",
       click: () => {
-        app.exit();
+        isQuitting = true;
+        app.quit();
       },
     },
   ]);
@@ -3230,10 +3625,45 @@ app.on("window-all-closed", () => {
   }
 });
 
-app.on("before-quit", () => {
+app.on("before-quit", (event) => {
+  isQuitting = true;
   offlineQueue.clearRetryTimer();
   durableTelemetryQueue.clearRetryTimer();
+
+  if (quitCleanupDone) return;
+
+  if (
+    isTracking ||
+    isOnBreak ||
+    store.get(ACTIVE_TRACKING_SNAPSHOT_KEY)?.isTracking
+  ) {
+    event.preventDefault();
+    Promise.race([
+      stopTrackingOnExit("before-quit"),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]).finally(() => {
+      quitCleanupDone = true;
+      app.exit(0);
+    });
+  }
 });
+
+const handleProcessTermination = (signal) => {
+  devLog("PROCESS TERMINATION SIGNAL:", signal);
+  isQuitting = true;
+  offlineQueue.clearRetryTimer();
+  durableTelemetryQueue.clearRetryTimer();
+
+  Promise.race([
+    stopTrackingOnExit(`signal-${String(signal).toLowerCase()}`),
+    new Promise((resolve) => setTimeout(resolve, 2000)),
+  ]).finally(() => {
+    process.exit(0);
+  });
+};
+
+process.once("SIGTERM", () => handleProcessTermination("SIGTERM"));
+process.once("SIGINT", () => handleProcessTermination("SIGINT"));
 
 ipcMain.handle("get-token", async () => {
   return authToken;

@@ -8,7 +8,7 @@ import { normalizeId, resolveEffectiveAuthContext } from "../security/effectiveA
 import { canMutateTimer } from "../security/policyEvaluator.js";
 import { runTransaction } from "../db/transaction.js";
 import { isDuplicateKeyError } from "../db/errors.js";
-import { getIO, emitTrackingBroadcast } from "../socket/socket.js";
+import { getIO, emitTrackingBroadcast, finalizeStopTimer } from "../socket/socket.js";
 
 /**
  * GET /api/timers/active
@@ -202,6 +202,16 @@ export const stopTimer = async (req, res) => {
     const callerOrgId = normalizeId(req.user.organizationId || req.user.organization);
 
     const targetTimerId = req.params.id || req.body.timerId;
+    const {
+      finalizeSession = false,
+      endTime: requestedEndTime,
+      isBreak = false,
+      deviceId = null,
+      reason = null,
+    } = req.body || {};
+
+    const shouldFinalizeSession =
+      finalizeSession === true || requestedEndTime !== undefined;
 
     let timer = null;
 
@@ -230,6 +240,30 @@ export const stopTimer = async (req, res) => {
       // Find caller's own running timer
       timer = await timerRepository.findActiveTimerByUser(callerUserId);
       if (!timer) {
+        if (shouldFinalizeSession) {
+          if (deviceId) {
+            const callerUser = await userRepository.findById(callerUserId);
+            if (Array.isArray(callerUser?.devices)) {
+              const updatedDevices = callerUser.devices.map((d) =>
+                d?.deviceId === deviceId
+                  ? {
+                      ...(typeof d.toObject === "function" ? d.toObject() : d),
+                      isTracking: false,
+                      lastSync: new Date(),
+                    }
+                  : d
+              );
+              await userRepository.findByIdAndUpdate(callerUserId, {
+                devices: updatedDevices,
+              });
+            }
+          }
+          return res.status(200).json({
+            message: "No active timer to stop",
+            alreadyStopped: true,
+            timer: null,
+          });
+        }
         return res.status(404).json({ message: "No active running timer found" });
       }
     }
@@ -252,11 +286,33 @@ export const stopTimer = async (req, res) => {
       return res.status(403).json({ message: decision.reason });
     }
 
+    const timerOwnerId = normalizeId(timer.user || timer.userId);
+
+    if (shouldFinalizeSession) {
+      const finalized = await finalizeStopTimer({
+        timer,
+        userId: timerOwnerId,
+        organizationId: callerOrgId,
+        user: req.user,
+        deviceId,
+        endTime: requestedEndTime,
+        isBreak: Boolean(isBreak),
+        reason: reason || "rest-finalize-stop",
+      });
+
+      if (!finalized || !finalized.claimed) {
+        return res.status(400).json({ message: "Timer is already stopped" });
+      }
+
+      return res.status(200).json({
+        message: "Timer stopped successfully",
+        timer: finalized.resultTimer || finalized.timer,
+      });
+    }
+
     const endTime = new Date();
     const startTime = timer.startTime ? new Date(timer.startTime) : endTime;
     const duration = Math.max(0, Math.floor((endTime.getTime() - startTime.getTime()) / 1000));
-
-    const timerOwnerId = normalizeId(timer.user || timer.userId);
 
     const stopResult = await runTransaction(async () => {
       const claim = await timerRepository.stopTimerIfRunning(
