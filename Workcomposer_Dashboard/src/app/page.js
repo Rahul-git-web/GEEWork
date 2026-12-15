@@ -29,9 +29,7 @@ import {
   ResourcesMenu,
 } from "@/components/navigation/ResourcesMenu";
 import WorkComposerLogo from "@/components/common/WorkComposerLogo";
-
-const DESKTOP_DOWNLOAD_URL =
-  "https://github.com/Rahul-git-web/WorkComposer/releases/download/WorkComposwe_Apk/WorkComposer.Setup.1.0.0.exe";
+import { DESKTOP_DOWNLOAD_URL } from "@/app/docs/docsData";
 
 const CAPABILITY_PILLARS = [
   {

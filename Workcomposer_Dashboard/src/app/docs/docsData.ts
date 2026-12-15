@@ -34,7 +34,8 @@ export type DocSection = {
 };
 
 export const DESKTOP_DOWNLOAD_URL =
-  "https://github.com/Rahul-git-web/WorkComposer/releases/download/WorkComposwe_Apk/WorkComposer.Setup.1.0.0.exe";
+  process.env.NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL ||
+  "https://github.com/Rahul-git-web/WorkComposer/releases/download/WorkComposer_Apk/WorkComposer.Setup.1.0.0.exe";
 
 export const DOCS_SECTIONS: DocSection[] = [
   {
