@@ -528,6 +528,12 @@ export const updateAppUpdateSettings = async (req, res) => {
       });
     }
 
+    if (typeof enabled !== "boolean") {
+      return res.status(400).json({
+        message: "Invalid enabled value: boolean required",
+      });
+    }
+
     const organization = await Organization.findById(req.user.organization);
 
     if (!organization) {
@@ -536,17 +542,29 @@ export const updateAppUpdateSettings = async (req, res) => {
       });
     }
 
-    if (!organization.appUpdates) {
-      organization.appUpdates = {
-        automaticUpdates: true,
-        forceUpdates: false,
-        desktopReleaseEmails: false,
-      };
-    }
+    const currentAppUpdates =
+      organization.appUpdates && typeof organization.appUpdates.toObject === "function"
+        ? organization.appUpdates.toObject()
+        : organization.appUpdates || {};
 
-    organization.appUpdates[setting] = enabled;
+    organization.appUpdates = {
+      automaticUpdates: true,
+      forceUpdates: false,
+      desktopReleaseEmails: false,
+      ...currentAppUpdates,
+      [setting]: enabled,
+    };
 
     await organization.save();
+
+    await auditAppUpdateSettingsUpdated({
+      req,
+      settings: {
+        setting,
+        enabled,
+        appUpdates: organization.appUpdates,
+      },
+    });
 
     const orgId = getCallerOrgId(req);
     emitOrgEvent(orgId, "organization-updated", {

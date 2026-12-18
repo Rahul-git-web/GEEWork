@@ -1,6 +1,8 @@
 export default function resolveTrackingSettings(organization, user, organizationRecord = null) {
   const orgNotifications =
     organization?.notifications ?? organizationRecord?.notifications;
+  const orgAppUpdates =
+    organization?.appUpdates ?? organizationRecord?.appUpdates;
   return {
     tracking: {
       trackingMode:
@@ -144,6 +146,18 @@ export default function resolveTrackingSettings(organization, user, organization
         user?.notificationSettings?.overtimeStarted ??
         orgNotifications?.overtimeStarted ??
         true,
+    },
+
+    appUpdates: {
+      automaticUpdates:
+        user?.appUpdateSettings?.automaticUpdates ??
+        orgAppUpdates?.automaticUpdates ??
+        true,
+
+      forceUpdates:
+        user?.appUpdateSettings?.forceUpdates ??
+        orgAppUpdates?.forceUpdates ??
+        false,
     },
   };
 }

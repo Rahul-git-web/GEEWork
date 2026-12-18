@@ -243,5 +243,23 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.removeListener("open-settings", listener);
     };
   },
+
+  checkForUpdates: () => ipcRenderer.invoke("check-for-updates"),
+
+  installUpdateNow: () => ipcRenderer.invoke("install-update-now"),
+
+  onAppUpdateState: (callback) => {
+    if (typeof callback !== "function") {
+      return () => {};
+    }
+
+    const listener = (_, state) => callback(state);
+
+    ipcRenderer.on("app-update-state", listener);
+
+    return () => {
+      ipcRenderer.removeListener("app-update-state", listener);
+    };
+  },
 });
 

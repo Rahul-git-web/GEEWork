@@ -23,6 +23,7 @@
     "active-win": "^8.2.1",
     "axios": "^1.16.1",
     "electron-store": "^11.0.2",
+    "electron-updater": "^6.8.11",
     "form-data": "^4.0.5",
     "screenshot-desktop": "^1.15.4",
     "sharp": "^0.35.3",
@@ -31,6 +32,13 @@
   "build": {
     "appId": "com.workcomposer.desktop",
     "productName": "WorkComposer",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Rahul-git-web",
+        "repo": "WorkComposer"
+      }
+    ],
     "files": [
       "electron/**/*",
       "renderer/**/*",

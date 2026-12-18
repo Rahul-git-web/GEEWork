@@ -21,6 +21,7 @@ const fs = require("fs");
 const Store = require("electron-store").default;
 const activeWin = require("active-win");
 const { uIOhook } = require("uiohook-napi");
+const { autoUpdater } = require("electron-updater");
 const { execFile } = require("child_process");
 const crypto = require("crypto");
 const os = require("os");
@@ -925,6 +926,312 @@ async function sendLocation() {
   }
 }
 
+let autoUpdaterInitialized = false;
+let manualUpdateCheckPending = false;
+let hasRunStartupUpdateCheck = false;
+let forceUpdatePromptActive = false;
+
+let appUpdateState = {
+  status: "idle",
+  currentVersion: app.getVersion(),
+  availableVersion: null,
+  progress: null,
+  automaticUpdates: true,
+  forceUpdates: false,
+  error: null,
+};
+
+function emitAppUpdateState(patch = {}) {
+  appUpdateState = {
+    ...appUpdateState,
+    ...patch,
+    currentVersion: app.getVersion(),
+  };
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      mainWindow.webContents.send("app-update-state", appUpdateState);
+    } catch {}
+  }
+}
+
+function formatUpdaterErrorMessage(err) {
+  const raw = String(err?.message || err || "Unknown update error");
+  if (/404|Cannot find latest\.yml|Cannot find channel/i.test(raw)) {
+    return "No release feed manifest (latest.yml) was found on the update server yet.";
+  }
+  if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ERR_INTERNET_DISCONNECTED|net::/i.test(raw)) {
+    return "Unable to reach the update server. Check your internet connection and try again.";
+  }
+  return raw;
+}
+
+async function promptMandatoryUpdateInstall() {
+  if (forceUpdatePromptActive || !appUpdateState.forceUpdates) return;
+  if (appUpdateState.status !== "downloaded") return;
+
+  forceUpdatePromptActive = true;
+  try {
+    const parentWin =
+      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    if (parentWin) {
+      if (parentWin.isMinimized()) parentWin.restore();
+      parentWin.show();
+      parentWin.focus();
+    }
+
+    const versionLabel = appUpdateState.availableVersion
+      ? `v${appUpdateState.availableVersion}`
+      : "the latest version";
+
+    const { response } = await dialog.showMessageBox(parentWin, {
+      type: "warning",
+      title: "Required Update",
+      message: `WorkComposer ${versionLabel} is required to continue.`,
+      detail:
+        "Your administrator requires updating WorkComposer before continuing. Click below to restart and install now.",
+      buttons: ["Restart & Install Update"],
+      defaultId: 0,
+      cancelId: -1,
+      noLink: true,
+    });
+
+    if (response === 0) {
+      autoUpdater.quitAndInstall(false, true);
+    } else if (appUpdateState.forceUpdates) {
+      app.quit();
+    }
+  } catch (err) {
+    logError(err, "FORCE_UPDATE_PROMPT");
+  } finally {
+    forceUpdatePromptActive = false;
+  }
+}
+
+function syncAppUpdatePolicyFromSettings() {
+  const resolved = trackingSettings?.appUpdates;
+  const automaticUpdates =
+    typeof resolved?.automaticUpdates === "boolean"
+      ? resolved.automaticUpdates
+      : true;
+  const forceUpdates =
+    typeof resolved?.forceUpdates === "boolean"
+      ? resolved.forceUpdates
+      : false;
+
+  const shouldAutoDownload = Boolean(automaticUpdates || forceUpdates);
+  if (autoUpdaterInitialized) {
+    autoUpdater.autoDownload = shouldAutoDownload;
+    autoUpdater.autoInstallOnAppQuit = shouldAutoDownload;
+  }
+
+  const prevForce = appUpdateState.forceUpdates;
+  emitAppUpdateState({ automaticUpdates, forceUpdates });
+
+  if (forceUpdates && appUpdateState.status === "downloaded" && !prevForce) {
+    void promptMandatoryUpdateInstall();
+  } else if (
+    app.isReady() &&
+    app.isPackaged &&
+    authToken &&
+    !hasRunStartupUpdateCheck &&
+    shouldAutoDownload
+  ) {
+    hasRunStartupUpdateCheck = true;
+    void checkForAppUpdates({ manual: false });
+  }
+}
+
+function initAutoUpdater() {
+  if (autoUpdaterInitialized) return;
+  autoUpdaterInitialized = true;
+
+  autoUpdater.autoDownload = Boolean(
+    appUpdateState.automaticUpdates || appUpdateState.forceUpdates,
+  );
+  autoUpdater.autoInstallOnAppQuit = Boolean(
+    appUpdateState.automaticUpdates || appUpdateState.forceUpdates,
+  );
+
+  autoUpdater.on("checking-for-update", () => {
+    emitAppUpdateState({
+      status: "checking",
+      error: null,
+      progress: null,
+    });
+  });
+
+  autoUpdater.on("update-available", async (info) => {
+    const availableVersion = info?.version || null;
+    emitAppUpdateState({
+      status: "available",
+      availableVersion,
+      error: null,
+    });
+
+    if (manualUpdateCheckPending && !autoUpdater.autoDownload) {
+      manualUpdateCheckPending = false;
+      const parentWin =
+        mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+      const { response } = await dialog.showMessageBox(parentWin, {
+        type: "info",
+        title: "Update Available",
+        message: `WorkComposer v${availableVersion || "new"} is available.`,
+        detail: `Current version: ${app.getVersion()}. Would you like to download it now?`,
+        buttons: ["Download Update", "Later"],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      if (response === 0) {
+        try {
+          await autoUpdater.downloadUpdate();
+        } catch (err) {
+          logError(err, "AUTO_UPDATER_MANUAL_DOWNLOAD");
+        }
+      }
+    }
+  });
+
+  autoUpdater.on("update-not-available", async (info) => {
+    const isManual = manualUpdateCheckPending;
+    manualUpdateCheckPending = false;
+    emitAppUpdateState({
+      status: "not-available",
+      availableVersion: info?.version || app.getVersion(),
+      progress: null,
+      error: null,
+    });
+
+    if (isManual) {
+      const parentWin =
+        mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+      await dialog.showMessageBox(parentWin, {
+        type: "info",
+        title: "Check For Updates",
+        message: "WorkComposer is up to date",
+        detail: `Current version: ${app.getVersion()}`,
+        buttons: ["OK"],
+      });
+    }
+  });
+
+  autoUpdater.on("download-progress", (progressObj) => {
+    emitAppUpdateState({
+      status: "downloading",
+      progress: {
+        percent: Math.round((Number(progressObj?.percent) || 0) * 10) / 10,
+        bytesPerSecond: progressObj?.bytesPerSecond || 0,
+        transferred: progressObj?.transferred || 0,
+        total: progressObj?.total || 0,
+      },
+    });
+  });
+
+  autoUpdater.on("update-downloaded", async (info) => {
+    const isManual = manualUpdateCheckPending;
+    manualUpdateCheckPending = false;
+    const availableVersion = info?.version || appUpdateState.availableVersion;
+    emitAppUpdateState({
+      status: "downloaded",
+      availableVersion,
+      progress: null,
+      error: null,
+    });
+
+    if (appUpdateState.forceUpdates) {
+      await promptMandatoryUpdateInstall();
+      return;
+    }
+
+    if (isManual) {
+      const parentWin =
+        mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+      const { response } = await dialog.showMessageBox(parentWin, {
+        type: "info",
+        title: "Update Ready",
+        message: `WorkComposer v${availableVersion || "new"} has been downloaded.`,
+        detail: "Restart WorkComposer now to apply the update?",
+        buttons: ["Restart & Install", "Later"],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      if (response === 0) {
+        autoUpdater.quitAndInstall(false, true);
+      }
+    }
+  });
+
+  autoUpdater.on("error", (err) => {
+    const isManual = manualUpdateCheckPending;
+    manualUpdateCheckPending = false;
+    const friendlyMessage = formatUpdaterErrorMessage(err);
+    logError(err, "AUTO_UPDATER");
+    emitAppUpdateState({
+      status: "error",
+      progress: null,
+      error: friendlyMessage,
+    });
+
+    if (isManual) {
+      dialog.showErrorBox("Check For Updates", friendlyMessage);
+    }
+  });
+}
+
+async function checkForAppUpdates({ manual = false } = {}) {
+  initAutoUpdater();
+
+  if (!app.isPackaged) {
+    const msg =
+      "Auto-update checks run only on packaged desktop builds (current app is running in development mode).";
+    emitAppUpdateState({
+      status: "idle",
+      error: manual ? msg : null,
+    });
+    if (manual) {
+      const parentWin =
+        mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+      await dialog.showMessageBox(parentWin, {
+        type: "info",
+        title: "Check For Updates",
+        message: `Current version: ${app.getVersion()}`,
+        detail: msg,
+        buttons: ["OK"],
+      });
+    }
+    return appUpdateState;
+  }
+
+  if (manual) {
+    manualUpdateCheckPending = true;
+  } else {
+    hasRunStartupUpdateCheck = true;
+  }
+
+  try {
+    autoUpdater.autoDownload = Boolean(
+      appUpdateState.automaticUpdates || appUpdateState.forceUpdates,
+    );
+    autoUpdater.autoInstallOnAppQuit = Boolean(
+      appUpdateState.automaticUpdates || appUpdateState.forceUpdates,
+    );
+    await autoUpdater.checkForUpdates();
+  } catch (err) {
+    manualUpdateCheckPending = false;
+    const friendlyMessage = formatUpdaterErrorMessage(err);
+    logError(err, "CHECK_FOR_UPDATES");
+    emitAppUpdateState({
+      status: "error",
+      error: friendlyMessage,
+    });
+    if (manual) {
+      dialog.showErrorBox("Check For Updates", friendlyMessage);
+    }
+  }
+
+  return appUpdateState;
+}
+
 async function loadTrackingSettings() {
   try {
     if (!authToken) return false;
@@ -948,6 +1255,8 @@ async function loadTrackingSettings() {
     trackingSettings = data;
 
     devLog("EFFECTIVE SETTINGS:", trackingSettings);
+
+    syncAppUpdatePolicyFromSettings();
 
     try {
       app.setLoginItemSettings({
@@ -2162,6 +2471,35 @@ ipcMain.on("reload-tracking-settings", async () => {
   await loadTrackingSettings();
 });
 
+ipcMain.handle("check-for-updates", async () => {
+  return await checkForAppUpdates({ manual: true });
+});
+
+ipcMain.handle("install-update-now", async () => {
+  if (appUpdateState.status === "downloaded") {
+    setImmediate(() => {
+      try {
+        autoUpdater.quitAndInstall(false, true);
+      } catch (err) {
+        logError(err, "AUTO_UPDATER_QUIT_AND_INSTALL");
+      }
+    });
+    return { started: true, state: appUpdateState };
+  }
+
+  if (appUpdateState.status === "available") {
+    try {
+      await autoUpdater.downloadUpdate();
+      return { downloading: true, state: appUpdateState };
+    } catch (err) {
+      logError(err, "AUTO_UPDATER_DOWNLOAD");
+      return { downloading: false, error: err?.message || "Download failed", state: appUpdateState };
+    }
+  }
+
+  return await checkForAppUpdates({ manual: true });
+});
+
 ipcMain.on("show-main-window", () => {
   if (!mainWindow) return;
 
@@ -3123,13 +3461,7 @@ function createAppMenu() {
         {
           label: "Check For Updates...",
           click() {
-            dialog.showMessageBox(mainWindow, {
-              type: "info",
-              title: "Check For Updates",
-              message: "WorkComposer is up to date",
-              detail: `Current version: ${app.getVersion()}`,
-              buttons: ["OK"],
-            });
+            void checkForAppUpdates({ manual: true });
           },
         },
       ],
@@ -3228,6 +3560,12 @@ app.whenReady().then(async () => {
 
   createWindow();
   devLog("WINDOW CREATED");
+
+  initAutoUpdater();
+  syncAppUpdatePolicyFromSettings();
+  if (app.isPackaged && (appUpdateState.automaticUpdates || appUpdateState.forceUpdates)) {
+    void checkForAppUpdates({ manual: false });
+  }
 
   const coldStartDeepLink = process.argv.find(
     (arg) => typeof arg === "string" && arg.startsWith("workcomposer://"),
