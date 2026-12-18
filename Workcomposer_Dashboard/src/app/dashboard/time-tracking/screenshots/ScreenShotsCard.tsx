@@ -7,6 +7,7 @@ import {
   Clock3,
   Activity,
   ChevronDown,
+  Search,
 } from "lucide-react";
 import ScreenshotModal from './ScreenshotModal';
 import { useEffect, useState } from 'react';
@@ -301,6 +302,12 @@ export default function ScreenshotsCard({
     }
   );
 
+  const capturedCount = sortedUsers.filter(
+    (user: any) => user.screenshots.length > 0
+  ).length;
+
+  const uncapturedCount = sortedUsers.length - capturedCount;
+
   const finalUsers = sortedUsers.filter(
     (user: any) => {
       if (captureFilter === "captured") {
@@ -475,38 +482,39 @@ export default function ScreenshotsCard({
   };
 
   return (
-    <div className="bg-white dark:bg-[#0F172A] border border-gray-200 dark:border-[#22324D] border-t-0 rounded-b-md">
+    <div className="bg-white dark:bg-[#0F172A] border border-gray-200 dark:border-[#22324D] border-t-0 rounded-b-xl overflow-hidden shadow-sm">
 
       {/* Header */}
       <div className="relative bg-white dark:bg-[#0F172A] border-b border-gray-200 dark:border-[#22324D]">
 
         {/* Main Controls */}
         <div className="px-5 py-4">
-          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
 
             {/* Left Controls */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
 
               {/* Search */}
               <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-slate-400" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search users..."
-                  className="w-full sm:w-[260px] px-3 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-200 bg-white dark:bg-[#1E293B] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                  className="w-full sm:w-[250px] h-[40px] pl-9 pr-3 border border-gray-300 dark:border-slate-700 rounded-xl text-sm text-gray-700 dark:text-slate-200 bg-white dark:bg-[#1E293B] placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
                 />
               </div>
 
               {/* View Toggle */}
-              <div className="flex h-[42px] border border-gray-300 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-[#1E293B] shrink-0">
+              <div className="inline-flex h-[40px] p-1 border border-gray-200 dark:border-slate-700 rounded-xl bg-gray-100/80 dark:bg-[#1E293B] shrink-0">
                 <button
                   type="button"
                   title="Gallery view"
                   onClick={() => setView("gallery")}
-                  className={`px-5 text-sm font-medium transition ${view === "gallery"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-white dark:bg-[#1E293B] text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#273549]"
+                  className={`px-4 rounded-lg text-sm font-medium transition cursor-pointer ${view === "gallery"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
                     }`}
                 >
                   Gallery
@@ -516,9 +524,9 @@ export default function ScreenshotsCard({
                   type="button"
                   title="Timeline view"
                   onClick={() => setView("timeline")}
-                  className={`px-5 text-sm font-medium transition ${view === "timeline"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-white dark:bg-[#1E293B] text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#273549]"
+                  className={`px-4 rounded-lg text-sm font-medium transition cursor-pointer ${view === "timeline"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
                     }`}
                 >
                   Timeline
@@ -527,47 +535,55 @@ export default function ScreenshotsCard({
             </div>
 
             {/* Right Controls */}
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
 
               {/* Capture Filter */}
-              <div className="flex items-center gap-2 text-sm">
-                <span className="font-medium text-gray-700 dark:text-gray-300 hidden sm:inline">
+              <div className="flex items-center gap-1.5 text-sm">
+                <span className="font-medium text-gray-600 dark:text-slate-400 hidden sm:inline mr-1">
                   Showing:
                 </span>
 
                 <button
+                  type="button"
                   title="Captured"
                   onClick={() => setCaptureFilter("captured")}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${captureFilter === "captured"
-                    ? "bg-green-100 dark:bg-green-900/60 text-green-700 dark:text-green-300"
-                    : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${captureFilter === "captured"
+                    ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+                    : "bg-gray-100 dark:bg-slate-800/80 text-gray-600 dark:text-slate-300 border-transparent hover:bg-gray-200 dark:hover:bg-slate-700"
                     }`}
                 >
-                  Captured
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span>Captured</span>
+                  <span className="opacity-75">({capturedCount})</span>
                 </button>
 
                 <button
+                  type="button"
                   title="Uncaptured"
                   onClick={() => setCaptureFilter("uncaptured")}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${captureFilter === "uncaptured"
-                    ? "bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300"
-                    : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${captureFilter === "uncaptured"
+                    ? "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60"
+                    : "bg-gray-100 dark:bg-slate-800/80 text-gray-600 dark:text-slate-300 border-transparent hover:bg-gray-200 dark:hover:bg-slate-700"
                     }`}
                 >
-                  Uncaptured
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                  <span>Uncaptured</span>
+                  <span className="opacity-75">({uncapturedCount})</span>
                 </button>
               </div>
 
               {/* User Count */}
-              <div className="text-sm font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                Users: <span className="text-gray-900 dark:text-white">{finalUsers.length}</span>
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-slate-700/80 bg-gray-50 dark:bg-[#1E293B]/70 px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-slate-300 whitespace-nowrap">
+                <span>Users:</span>
+                <span className="font-semibold text-gray-900 dark:text-white">{finalUsers.length}</span>
               </div>
 
               {/* Export */}
               <button
+                type="button"
                 title="Export screenshots"
                 onClick={handleExport}
-                className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 active:bg-indigo-800 transition shadow-sm"
+                className="inline-flex items-center gap-2 h-[38px] px-4 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 active:bg-indigo-800 transition shadow-sm cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 Export
@@ -677,67 +693,16 @@ export default function ScreenshotsCard({
         )}
       </div>
 
-      <div className="border-b border-gray-200 dark:border-slate-800 pb-4 pl-5 pt-4">
-        <h2 className="text-xl font-bold text-gray-800 dark:text-white">
-          Screenshots
-        </h2>
-      </div>
-
       {/* Cards */}
       {view === "gallery" ? (
-        <div className="p-6">
+        <div className="p-5 sm:p-6">
           {finalUsers.length === 0 ? (
-            <div className="min-h-[260px] flex flex-col items-center justify-center text-gray-400">
-              <svg
-                width="80"
-                height="80"
-                viewBox="0 0 64 64"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="mb-4 opacity-50"
-              >
-                <rect
-                  x="8"
-                  y="14"
-                  width="48"
-                  height="36"
-                  rx="5"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                />
+            <div className="min-h-[280px] rounded-2xl border border-dashed border-gray-200 dark:border-[#22324D] bg-gray-50/50 dark:bg-slate-900/40 flex flex-col items-center justify-center px-6 py-12 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 mb-3">
+                <Camera className="w-6 h-6" />
+              </div>
 
-                <path
-                  d="M20 14L24 9H40L44 14"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-
-                <circle
-                  cx="32"
-                  cy="31"
-                  r="9"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                />
-
-                <circle
-                  cx="32"
-                  cy="31"
-                  r="3"
-                  fill="currentColor"
-                />
-
-                <path
-                  d="M20 50H44"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              </svg>
-
-              <p className="text-sm font-medium text-gray-500 dark:text-slate-400">
+              <p className="text-sm font-semibold text-gray-800 dark:text-white">
                 {selectedUsers && selectedUsers.length > 0
                   ? `No screenshots captured for ${selectedUsers.map((u: any) => u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email).filter(Boolean).join(", ")}`
                   : captureFilter === "captured"
@@ -745,148 +710,222 @@ export default function ScreenshotsCard({
                     : "All users have captured screenshots"}
               </p>
 
-              <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">
+              <p className="text-xs text-gray-500 dark:text-slate-400 mt-1 max-w-md">
                 {selectedUsers && selectedUsers.length > 0
                   ? "The selected user has no captured screenshots for this day."
                   : captureFilter === "captured"
-                    ? "No users have captured screenshots for this day."
-                    : "There are no uncaptured users for this day."}
+                    ? "No users have captured screenshots for this range."
+                    : "There are no uncaptured users for this range."}
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div
+              className={`grid gap-5 ${finalUsers.length === 1
+                ? "grid-cols-1 max-w-md"
+                : finalUsers.length === 2
+                  ? "grid-cols-1 md:grid-cols-2 max-w-4xl"
+                  : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                }`}
+            >
               {finalUsers.map((user: any) => {
                 const email = user.email;
-                const userShots = user.screenshots;
+                const userTz = user.reportTimezone || user.timezone || timezone;
+                const userShots = [...(user.screenshots || [])].sort(
+                  (a, b) =>
+                    new Date(b.capturedAt).getTime() -
+                    new Date(a.capturedAt).getTime()
+                );
 
-
-                const latestShot =
+                const latestShot = userShots[0] || null;
+                const recentThumbnails = userShots.slice(0, 4);
+                const latestScore = Number(latestShot?.activityScore) || 0;
+                const avgScore =
                   userShots.length > 0
-                    ? [...userShots].sort(
-                      (a, b) =>
-                        new Date(b.capturedAt).getTime() -
-                        new Date(a.capturedAt).getTime()
-                    )[0]
-                    : null;
+                    ? Math.round(
+                      userShots.reduce(
+                        (sum: number, s: any) => sum + (Number(s.activityScore) || 0),
+                        0
+                      ) / userShots.length
+                    )
+                    : 0;
+
+                const openUserModal = () => {
+                  setSelectedUser({
+                    email,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    avatar: user.avatar,
+                    timezone: userTz,
+                    screenshots: userShots,
+                  });
+                  setShowModal(true);
+                };
+
+                const openShotDetails = (shot: any) => {
+                  setSelectedShot(shot);
+                  setTimelineShotsList(userShots);
+                  setTimelineModalTz(userTz);
+                };
 
                 return (
                   <div
                     key={email}
-                    className="min-h-[330px] bg-white dark:bg-[#0F172A] border border-gray-200 dark:border-[#22324D] rounded-md shadow-sm overflow-hidden"
+                    className="group/card flex flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm transition-all duration-200 hover:border-indigo-300 dark:hover:border-indigo-500/60 hover:shadow-md"
                   >
                     {/* User Header */}
-                    <div className="flex items-center gap-3 px-4 py-4 border-b border-gray-100 dark:border-gray-800">
-                      {user.avatar?.trim() ? (
-                        <img
-                          src={user.avatar}
-                          alt={`${user.firstName} ${user.lastName}`}
-                          className="w-10 h-10 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-green-200 dark:bg-green-900/60 flex items-center justify-center text-green-700 dark:text-green-300 font-semibold">
-                          {user.firstName?.charAt(0).toUpperCase() || "U"}
-                        </div>
-                      )}
+                    <div className="flex items-center justify-between gap-3 border-b border-gray-100 dark:border-[#22324D] bg-gray-50/70 dark:bg-[#1E293B]/60 px-4 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        {user.avatar?.trim() ? (
+                          <img
+                            src={user.avatar}
+                            alt={`${user.firstName} ${user.lastName}`}
+                            className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-slate-800"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+                            {user.firstName?.charAt(0).toUpperCase() || "U"}
+                            {user.lastName?.charAt(0).toUpperCase() || ""}
+                          </div>
+                        )}
 
-                      <h3 className="text-[17px] font-bold text-indigo-700 dark:text-indigo-400 truncate">
-                        {user.firstName} {user.lastName}
-                      </h3>
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-semibold text-gray-900 dark:text-white">
+                            {user.firstName} {user.lastName}
+                          </h3>
+                          <p className="truncate text-xs text-gray-500 dark:text-slate-400">
+                            {user.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${userShots.length > 0
+                          ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-100 dark:border-indigo-800/60"
+                          : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 border-gray-200 dark:border-slate-700"
+                          }`}
+                      >
+                        {userShots.length > 0
+                          ? `${userShots.length} shot${userShots.length !== 1 ? "s" : ""}`
+                          : "0 shots"}
+                      </span>
                     </div>
 
-                    {/* Screenshot Area */}
-                    <div className="h-[140px] bg-gray-100 dark:bg-slate-900 overflow-hidden relative">
-                      {latestShot?.imageUrl ? (
+                    {/* Latest Screenshot Preview */}
+                    {latestShot?.imageUrl ? (
+                      <button
+                        type="button"
+                        onClick={() => openShotDetails(latestShot)}
+                        className="group relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-slate-900 border-b border-gray-100 dark:border-[#22324D] text-left cursor-pointer"
+                      >
                         <TimelineImage
                           key={latestShot.imageUrl}
                           src={latestShot.imageUrl}
-                          imageClassName="object-cover"
                         />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-400 dark:text-slate-500 gap-2">
-                          <Camera className="w-6 h-6 opacity-40" />
-                          <span className="text-xs">No Screenshot</span>
+
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
+
+                        <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-slate-950/80 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
+                          <Clock3 className="h-3 w-3 text-indigo-300 shrink-0" />
+                          <span>{formatScreenshotTime(latestShot.capturedAt, userTz)}</span>
                         </div>
-                      )}
-                    </div>
+
+                        <div className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-md bg-slate-950/80 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
+                          <span
+                            className="h-1.5 w-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: getActivityColor(latestScore) }}
+                          />
+                          <span>{latestScore}%</span>
+                        </div>
+                      </button>
+                    ) : (
+                      <div className="aspect-video w-full bg-gray-50 dark:bg-slate-900/70 border-b border-gray-100 dark:border-[#22324D] flex flex-col items-center justify-center px-4 text-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 mb-2">
+                          <Camera className="w-5 h-5" />
+                        </div>
+                        <span className="text-xs font-medium text-gray-600 dark:text-slate-300">
+                          No captures yet
+                        </span>
+                        <span className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">
+                          No screenshots recorded for this filter
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Latest Metadata & Filmstrip */}
+                    {userShots.length > 0 && (
+                      <div className="px-4 pt-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <Activity className="h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                            <span className="truncate text-xs font-semibold text-gray-800 dark:text-slate-100">
+                              {latestShot?.appName || "Unknown App"}
+                            </span>
+                          </div>
+                          <span
+                            className="truncate max-w-[55%] text-[11px] text-gray-500 dark:text-slate-400"
+                            title={latestShot?.windowTitle || undefined}
+                          >
+                            {latestShot?.windowTitle || "No window title"}
+                          </span>
+                        </div>
+
+                        {recentThumbnails.length > 1 && (
+                          <div className="grid grid-cols-4 gap-2">
+                            {recentThumbnails.map((shot: any, thumbIdx: number) => {
+                              const thumbScore = Number(shot.activityScore) || 0;
+                              return (
+                                <button
+                                  key={shot._id || shot.id || `${email}-thumb-${thumbIdx}`}
+                                  type="button"
+                                  onClick={() => openShotDetails(shot)}
+                                  title={`${shot.appName || "Screenshot"} (${formatScreenshotTime(shot.capturedAt, userTz)})`}
+                                  className="group relative aspect-video overflow-hidden rounded-lg border border-gray-200 dark:border-[#22324D] bg-gray-100 dark:bg-slate-900 hover:border-indigo-400 dark:hover:border-indigo-500 transition cursor-pointer"
+                                >
+                                  <TimelineImage src={shot.imageUrl} />
+                                  <span
+                                    className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full ring-1 ring-slate-950/60"
+                                    style={{ backgroundColor: getActivityColor(thumbScore) }}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Footer */}
-                    <div className="px-3 py-3">
-                      <div className="flex items-center justify-between text-[15px] mb-2">
-                        <div className="flex items-center gap-1 font-semibold text-gray-700 dark:text-slate-200">
-                          <span>🕒</span>
-
-                          <span>
-                            {latestShot
-                              ? formatScreenshotTime(
-                                latestShot.capturedAt,
-                                user.reportTimezone || user.timezone || timezone
-                              )
-                              : "--"}
+                    <div className="mt-auto px-4 py-3 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-slate-300">
+                        {userShots.length > 0 ? (
+                          <>
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: getActivityColor(avgScore) }}
+                            />
+                            <span className="font-medium">
+                              {avgScore}% avg activity
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-gray-400 dark:text-slate-500">
+                            No activity data
                           </span>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          {latestShot && (
-                            <div className="flex gap-[2px]">
-                              {[1, 2, 3, 4, 5, 6, 7].map((dot) => (
-                                <div
-                                  key={dot}
-                                  className="w-1 h-1.5 rounded-full"
-                                  style={{
-                                    backgroundColor: getActivityColor(
-                                      Number(latestShot?.activityScore) || 0
-                                    ),
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          )}
-
-                          <span
-                            className="font-medium"
-                            style={{
-                              color: getActivityColor(
-                                Number(latestShot?.activityScore) || 0
-                              ),
-                            }}
-                          >
-                            {latestShot
-                              ? `${Number(latestShot?.activityScore) || 0}%`
-                              : "--"}
-                          </span>
-                        </div>
+                        )}
                       </div>
 
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-gray-600 dark:text-slate-400 font-semibold">
-                          {userShots.length > 0
-                            ? `${userShots.length} Screenshot${userShots.length > 1 ? "s" : ""}`
-                            : "No Screenshots"}
-                        </span>
-
-                        <button
-                          type="button"
-                          title="See all"
-                          disabled={!userShots.length}
-                          onClick={() => {
-                            setSelectedUser({
-                              email,
-                              firstName: user.firstName,
-                              lastName: user.lastName,
-                              avatar: user.avatar,
-                              timezone: user.reportTimezone || user.timezone || timezone,
-                              screenshots: userShots,
-                            });
-                            setShowModal(true);
-                          }}
-                          className={`text-xs font-semibold px-2.5 py-1 rounded-md transition ${userShots.length
-                            ? "cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/70 dark:text-indigo-300 dark:border-indigo-800/60"
-                            : "bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 cursor-not-allowed"
-                            }`}
-                        >
-                          See all
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        title="See all"
+                        disabled={!userShots.length}
+                        onClick={openUserModal}
+                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition ${userShots.length
+                          ? "cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/70 dark:text-indigo-300 dark:border-indigo-800/60"
+                          : "bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 cursor-not-allowed"
+                          }`}
+                      >
+                        See all
+                      </button>
                     </div>
                   </div>
                 );
