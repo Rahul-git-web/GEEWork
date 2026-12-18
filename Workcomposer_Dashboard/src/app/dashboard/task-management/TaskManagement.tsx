@@ -76,6 +76,12 @@ export default function TaskManagement({
         searchParams.get("project") ??
         "Default Project";
 
+    const canStartTask = (task: any) =>
+        Boolean(
+            task.assignees?.includes(user?.email) ||
+            task.project?.name?.trim() === "Default Project"
+        );
+
     const fetchCommentCounts = async (tasksList: any[]) => {
         try {
             const results = await Promise.all(
@@ -665,7 +671,7 @@ export default function TaskManagement({
                                                     </div>
                                                 </div>
 
-                                                {isDesktop && task.assignees?.includes(user?.email) && (
+                                                {isDesktop && canStartTask(task) && (
                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
@@ -869,7 +875,7 @@ export default function TaskManagement({
                                                     </td>
 
                                                     <td className="px-3 py-4 whitespace-nowrap text-right">
-                                                        {isDesktop && task.assignees?.includes(user?.email) && (
+                                                        {isDesktop && canStartTask(task) && (
                                                             <button
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();

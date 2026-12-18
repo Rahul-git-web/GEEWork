@@ -12,7 +12,7 @@ import { userRepository } from "../db/repositories/user.repository.js";
 import { projectRepository } from "../db/repositories/project.repository.js";
 import { taskRepository } from "../db/repositories/task.repository.js";
 import { normalizeId, resolveEffectiveAuthContext } from "../security/effectiveAuthContext.js";
-import { canMutateTimer } from "../security/policyEvaluator.js";
+import { canMutateTimer, canTrackTask } from "../security/policyEvaluator.js";
 import { runTransaction } from "../db/transaction.js";
 import { isDuplicateKeyError } from "../db/errors.js";
 import { resolveUserTimezone, getDateInTimezone } from "../utils/timezone.js";
@@ -215,7 +215,7 @@ export const initSocket = (server) => {
         const taskId = data?.taskId || data?.task;
         let task = null;
         if (taskId) {
-          task = await taskRepository.findOne({ _id: taskId, organization: callerOrgId, deleted: false });
+          task = await taskRepository.findOne({ _id: taskId, organization: callerOrgId, deleted: false }, { populateProject: true });
           if (!task) {
             const errMsg = "Task not found in organization";
             socket.emit("timerError", errMsg);
@@ -223,9 +223,14 @@ export const initSocket = (server) => {
             return;
           }
 
-          // Enforce task assignment authorization: caller can only track tasks assigned to them
-          const assignedToId = normalizeId(task.assignedTo?._id || task.assignedTo);
-          if (!assignedToId || assignedToId !== callerUserId) {
+          // Caller can track tasks assigned to them or non-deleted tasks in Default Project
+          const taskProjIdForAuth = normalizeId(task.project?._id || task.project || task.projectId);
+          const resolvedTaskProject = task.project?.name
+            ? task.project
+            : (proj && normalizeId(proj._id || proj.id) === taskProjIdForAuth
+              ? proj
+              : (taskProjIdForAuth ? await projectRepository.findProjectByIdAndOrganization(taskProjIdForAuth, callerOrgId) : null));
+          if (!canTrackTask(task, callerUserId, resolvedTaskProject)) {
             const errMsg = "You can only track tasks assigned to you.";
             socket.emit("timerError", errMsg);
             if (typeof ack === "function") ack({ error: errMsg });
@@ -380,7 +385,7 @@ export const initSocket = (server) => {
         const taskId = data?.taskId || data?.task;
         let task = null;
         if (taskId) {
-          task = await taskRepository.findOne({ _id: taskId, organization: callerOrgId, deleted: false });
+          task = await taskRepository.findOne({ _id: taskId, organization: callerOrgId, deleted: false }, { populateProject: true });
           if (!task) {
             const errMsg = "Task not found in organization";
             socket.emit("timerError", errMsg);
@@ -388,9 +393,14 @@ export const initSocket = (server) => {
             return;
           }
 
-          // Enforce task assignment authorization: caller can only track tasks assigned to them
-          const assignedToId = normalizeId(task.assignedTo?._id || task.assignedTo);
-          if (!assignedToId || assignedToId !== callerUserId) {
+          // Caller can track tasks assigned to them or non-deleted tasks in Default Project
+          const taskProjIdForAuth = normalizeId(task.project?._id || task.project || task.projectId);
+          const resolvedTaskProject = task.project?.name
+            ? task.project
+            : (proj && normalizeId(proj._id || proj.id) === taskProjIdForAuth
+              ? proj
+              : (taskProjIdForAuth ? await projectRepository.findProjectByIdAndOrganization(taskProjIdForAuth, callerOrgId) : null));
+          if (!canTrackTask(task, callerUserId, resolvedTaskProject)) {
             const errMsg = "You can only track tasks assigned to you.";
             socket.emit("timerError", errMsg);
             if (typeof ack === "function") ack({ error: errMsg });

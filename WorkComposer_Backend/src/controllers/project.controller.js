@@ -2,6 +2,7 @@ import Project from "../models/project.model.js";
 import Task from "../models/task.model.js";
 import User from "../models/user.model.js";
 import { hasPermission } from "../middleware/permission.middleware.js";
+import { DEFAULT_PROJECT_NAME } from "../security/policyEvaluator.js";
 import { runTransaction } from "../db/transaction.js";
 import {
   auditProjectCreated,
@@ -102,12 +103,21 @@ export const getProjects = async (req, res) => {
       );
 
       /*
-       * Only show projects that contain at least
-       * one task the user is allowed to see.
+       * Always include the organization Default Project plus any projects
+       * that contain tasks assigned to the user or their managed team.
        */
-      query._id = {
-        $in: visibleProjectIds.filter(Boolean),
-      };
+      const scopedProjectIds = visibleProjectIds.filter(Boolean);
+      const visibilityConditions = [{ name: DEFAULT_PROJECT_NAME }];
+
+      if (scopedProjectIds.length > 0) {
+        visibilityConditions.unshift({
+          _id: {
+            $in: scopedProjectIds,
+          },
+        });
+      }
+
+      query.$or = visibilityConditions;
     }
 
     const projects = await Project.find(query)

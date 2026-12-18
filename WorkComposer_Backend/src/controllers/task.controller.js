@@ -1,6 +1,6 @@
 import Task from "../models/task.model.js";
 import User from "../models/user.model.js";
-import { extractManagerIds } from "../security/policyEvaluator.js";
+import { extractManagerIds, DEFAULT_PROJECT_NAME } from "../security/policyEvaluator.js";
 import Role from "../models/role.model.js";
 import { getAvatarUrl } from "../utils/avatar.js";
 import Integration from "../models/integration.model.js";
@@ -350,10 +350,32 @@ export const getTasks = async (req, res) => {
     }
 
     const scope = await getTaskAccessScope(req, auth);
-    const query = {
+    let query = {
       ...scope,
       deleted: false,
     };
+
+    if (scope.assignedTo) {
+      const defaultProjects = await Project.find({
+        organization: auth.callerOrgId,
+        name: DEFAULT_PROJECT_NAME,
+      });
+      const defaultProjectIds = defaultProjects
+        .map((proj) => normalizeId(proj._id || proj.id))
+        .filter(Boolean);
+
+      if (defaultProjectIds.length > 0) {
+        const { assignedTo, ...baseScope } = scope;
+        query = {
+          ...baseScope,
+          deleted: false,
+          $or: [
+            { assignedTo },
+            { project: { $in: defaultProjectIds } },
+          ],
+        };
+      }
+    }
 
     const tasks = await Task.find(query)
       .populate("assignedTo", "firstName lastName email avatar")

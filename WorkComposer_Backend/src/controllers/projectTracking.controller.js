@@ -5,6 +5,7 @@ import Task from "../models/task.model.js";
 import User from "../models/user.model.js";
 import { getAvatarUrl } from "../utils/avatar.js";
 import { hasPermission } from "../middleware/permission.middleware.js";
+import { canTrackTask, DEFAULT_PROJECT_NAME } from "../security/policyEvaluator.js";
 
 export const trackProject = async (req, res) => {
   try {
@@ -56,7 +57,9 @@ export const trackProject = async (req, res) => {
           _id: cleanTaskId,
           organization: organizationId,
           deleted: false,
-        }).select("assignedTo project");
+        })
+          .select("assignedTo project")
+          .populate("project", "_id name");
       } catch (findErr) {
         if (
           findErr.name === "CastError" ||
@@ -75,18 +78,22 @@ export const trackProject = async (req, res) => {
         });
       }
 
-      // Only the assigned user can track the task.
-      const assignedToId = task.assignedTo?._id || task.assignedTo;
-      if (
-        !assignedToId ||
-        assignedToId.toString() !== callerUserId.toString()
-      ) {
+      const taskProjectId = (task.project?._id || task.project)?.toString();
+      const taskProject = task.project?.name
+        ? task.project
+        : (taskProjectId
+          ? await Project.findOne({
+              _id: taskProjectId,
+              organization: organizationId,
+            }).select("name")
+          : null);
+
+      // Users can track tasks assigned to them or non-deleted tasks in Default Project.
+      if (!canTrackTask(task, callerUserId, taskProject)) {
         return res.status(403).json({
           message: "You can only track tasks assigned to you.",
         });
       }
-
-      const taskProjectId = (task.project?._id || task.project)?.toString();
 
       // Make sure the task belongs to the requested project.
       if (cleanProjectId && taskProjectId && taskProjectId !== cleanProjectId) {
@@ -183,6 +190,9 @@ export const getProjectTracking = async (req, res) => {
       const accessConditions = [
         {
           users: req.user._id,
+        },
+        {
+          name: DEFAULT_PROJECT_NAME,
         },
       ];
 

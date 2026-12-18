@@ -16,6 +16,47 @@ import { normalizeId } from './effectiveAuthContext.js';
 
 export { DECISION_CODES, ROLE_NAMES, CONFLICT_STATES, normalizeId };
 
+export const DEFAULT_PROJECT_NAME = 'Default Project';
+
+/**
+ * Checks whether a project entity represents the organization's Default Project.
+ *
+ * @param {Object} project
+ * @returns {boolean}
+ */
+export function isDefaultProject(project) {
+  return typeof project?.name === 'string' && project.name.trim() === DEFAULT_PROJECT_NAME;
+}
+
+/**
+ * Evaluates whether a caller can start or track a task (either assigned to them
+ * or belonging to their organization's non-deleted Default Project).
+ *
+ * @param {Object} task
+ * @param {string} callerUserId
+ * @param {Object|null} [project]
+ * @returns {boolean}
+ */
+export function canTrackTask(task, callerUserId, project = null) {
+  if (!task || task.deleted === true) {
+    return false;
+  }
+
+  const normalizedCallerId = normalizeId(callerUserId);
+  if (!normalizedCallerId) {
+    return false;
+  }
+
+  const assignedToId = normalizeId(
+    task.assignedTo?._id || task.assignedTo?.id || task.assignedTo || task.assignedToId
+  );
+  if (assignedToId && assignedToId === normalizedCallerId) {
+    return true;
+  }
+
+  return isDefaultProject(project || task.project);
+}
+
 /**
  * Extracts a deduplicated Set of assigned manager IDs from a user record or summary.
  * Supports multi-manager `managers[]` / `managerLinks[]` as well as legacy `manager` / `managerId`.
@@ -416,6 +457,10 @@ export function canAccessProject(authContext, project, action = 'view', assigned
   // View Action: Allowed if user has manage_projects OR has assigned tasks in the project
   if (hasCapability(authContext, 'manage_projects')) {
     return createDecision(true, DECISION_CODES.ALLOWED, 'Allowed: Organization-wide project view.');
+  }
+
+  if (isDefaultProject(project)) {
+    return createDecision(true, DECISION_CODES.ALLOWED, 'Allowed: Viewing organization Default Project.');
   }
 
   const projectId = normalizeId(project._id || project.id);

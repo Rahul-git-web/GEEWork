@@ -320,39 +320,7 @@ export class TaskRepository extends BaseRepository {
   async find(filter = {}, options = {}) {
     if (isPostgres()) {
       try {
-        const where = {};
-        if (filter.organization) where.organizationId = this.toIdString(filter.organization);
-        if (filter.organizationId) where.organizationId = this.toIdString(filter.organizationId);
-        if (filter.project) where.projectId = this.toIdString(filter.project);
-        if (filter.projectId) where.projectId = this.toIdString(filter.projectId);
-        if (filter.status) where.status = filter.status === "in-progress" ? "in_progress" : filter.status;
-        if (filter.deleted !== undefined) where.deleted = Boolean(filter.deleted);
-        if (filter.isDeleted !== undefined) where.deleted = Boolean(filter.isDeleted);
-        if (filter.provider) where.provider = filter.provider;
-        if (filter.asanaTaskId) where.asanaTaskId = filter.asanaTaskId;
-        if (filter.jiraIssueId) where.jiraIssueId = filter.jiraIssueId;
-        if (filter.jiraIssueKey) where.jiraIssueKey = filter.jiraIssueKey;
-        if (filter.assignedTo) {
-          if (filter.assignedTo.$in && Array.isArray(filter.assignedTo.$in)) {
-            where.assignedToId = { in: filter.assignedTo.$in.map((id) => this.toIdString(id)).filter(Boolean) };
-          } else {
-            where.assignedToId = this.toIdString(filter.assignedTo);
-          }
-        }
-        if (filter._id) {
-          if (filter._id.$in) {
-            where.id = { in: filter._id.$in.map((id) => this.toIdString(id)).filter(Boolean) };
-          } else {
-            where.id = this.toIdString(filter._id);
-          }
-        }
-        if (filter.id) {
-          if (filter.id.$in) {
-            where.id = { in: filter.id.$in.map((id) => this.toIdString(id)).filter(Boolean) };
-          } else {
-            where.id = this.toIdString(filter.id);
-          }
-        }
+        const where = this.buildWhere(filter);
 
         const include = {};
         if (hasPopulate("assignedTo", options)) include.assignedTo = true;
@@ -1008,6 +976,9 @@ export class TaskRepository extends BaseRepository {
     const where = {};
 
     for (const key of Object.keys(filter || {})) {
+      if (filter[key] === undefined) {
+        continue;
+      }
       if (key.startsWith("$") && key !== "$or") {
         throw new Error(`Unsupported filter operator in TaskRepository: ${key}`);
       }

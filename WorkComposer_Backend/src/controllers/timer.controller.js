@@ -118,7 +118,7 @@ export const startTimer = async (req, res) => {
     // Tenant check for Task
     const taskId = req.body.taskId || req.body.task;
     if (taskId) {
-      const task = await taskRepository.findOne({ _id: taskId, organization: callerOrgId });
+      const task = await taskRepository.findOne({ _id: taskId, organization: callerOrgId, deleted: false });
       if (!task) {
         return res.status(404).json({ message: "Task not found in organization" });
       }
