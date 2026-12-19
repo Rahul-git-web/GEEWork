@@ -460,16 +460,18 @@ const FreeTrialFormContent = () => {
                 By clicking <strong>Start the free Trial </strong>, you agree to
                 our{" "}
                 <a
-                  href="#"
+                  href="/legal/terms-and-conditions"
                   target="_blank"
+                  rel="noopener noreferrer"
                   className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   Terms and Conditions{" "}
                 </a>
                 and{" "}
                 <a
-                  href="#"
+                  href="/legal/privacy-policy"
                   target="_blank"
+                  rel="noopener noreferrer"
                   className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
                 >
                   Privacy Policy
@@ -496,11 +498,21 @@ const FreeTrialFormContent = () => {
 
               <div className="text-center text-xs text-gray-500 dark:text-gray-400">
                 This site is protected by reCAPTCHA and the Google{" "}
-                <a href="#" className="underline hover:text-gray-700 dark:hover:text-gray-300">
+                <a
+                  href="https://policies.google.com/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-gray-700 dark:hover:text-gray-300"
+                >
                   Privacy Policy{" "}
                 </a>
                 and{" "}
-                <a href="#" className="underline hover:text-gray-700 dark:hover:text-gray-300">
+                <a
+                  href="https://policies.google.com/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-gray-700 dark:hover:text-gray-300"
+                >
                   Terms of Service{" "}
                 </a>
                 apply.

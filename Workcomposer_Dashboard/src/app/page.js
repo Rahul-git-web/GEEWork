@@ -952,7 +952,7 @@ export default function HomePage() {
       <footer className="relative z-10 border-t border-slate-800/60 py-14 bg-slate-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
           <div className="grid sm:grid-cols-2 lg:grid-cols-12 gap-10">
-            <div className="lg:col-span-5 space-y-4">
+            <div className="lg:col-span-4 space-y-4">
               <WorkComposerLogo size="sm" variant="dark" />
               <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
                 Automatic time tracking, optional blurred screenshots, and
@@ -984,7 +984,7 @@ export default function HomePage() {
               </ul>
             </div>
 
-            <div className="lg:col-span-3 space-y-3">
+            <div className="lg:col-span-2 space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Resources &amp; Docs
               </h3>
@@ -1000,6 +1000,51 @@ export default function HomePage() {
                     className="hover:text-white transition"
                   >
                     Developer API
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-2 space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Legal
+              </h3>
+              <ul className="space-y-2.5 text-sm text-slate-400">
+                <li>
+                  <Link href="/legal" className="hover:text-white transition">
+                    Legal Center
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/legal/privacy-policy"
+                    className="hover:text-white transition"
+                  >
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/legal/terms-and-conditions"
+                    className="hover:text-white transition"
+                  >
+                    Terms &amp; Conditions
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/legal/cookie-policy"
+                    className="hover:text-white transition"
+                  >
+                    Cookie Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/legal/agreements"
+                    className="hover:text-white transition"
+                  >
+                    Agreements
                   </Link>
                 </li>
               </ul>

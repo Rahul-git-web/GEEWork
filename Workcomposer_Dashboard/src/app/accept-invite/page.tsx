@@ -237,9 +237,9 @@ function AcceptInviteUIContent() {
 
                                     <p className='mt-4 text-center text-xs text-gray-500 dark:text-gray-400 animate-fadeIn'>
                                         By continuing, you agree to our
-                                        <a href='Terms-of-services' target='_blank' className='text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 transition-colors duration-200 ml-1'>Terms of Service</a>
+                                        <a href='/legal/terms-and-conditions' target='_blank' rel='noopener noreferrer' className='text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 transition-colors duration-200 ml-1'>Terms of Service</a>
                                         {" "}and
-                                        <a href="privacy-policy" target='_blank' className='text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 transition-colors duration-200 ml-1'>Privacy Policy</a>
+                                        <a href="/legal/privacy-policy" target='_blank' rel='noopener noreferrer' className='text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 transition-colors duration-200 ml-1'>Privacy Policy</a>
                                         .
                                     </p>
                                 </div>
