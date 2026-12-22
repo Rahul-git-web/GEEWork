@@ -8,6 +8,8 @@ import {
   Activity,
   ChevronDown,
   Search,
+  X,
+  Loader2,
 } from "lucide-react";
 import ScreenshotModal from './ScreenshotModal';
 import { useEffect, useState } from 'react';
@@ -227,6 +229,7 @@ export default function ScreenshotsCard({
   const [search, setSearch] = useState("");
 
   const [view, setView] = useState("gallery")
+  const [isExporting, setIsExporting] = useState(false);
 
   const [captureFilter, setCaptureFilter] = useState<"captured" | "uncaptured">("captured")
 
@@ -350,6 +353,8 @@ export default function ScreenshotsCard({
   ];
 
   const handleExport = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
     try {
       const userIds = selectedUsers
         .map((user: any) => user._id || user.id)
@@ -396,6 +401,8 @@ export default function ScreenshotsCard({
         "SCREENSHOT EXPORT ERROR:",
         err
       );
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -488,33 +495,44 @@ export default function ScreenshotsCard({
       <div className="relative bg-white dark:bg-[#0F172A] border-b border-gray-200 dark:border-[#22324D]">
 
         {/* Main Controls */}
-        <div className="px-5 py-4">
-          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+        <div className="px-4 py-2.5">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
 
             {/* Left Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+            <div className="flex flex-row items-center gap-2.5 min-w-0">
 
               {/* Search */}
-              <div className="relative">
+              <div className="relative w-[180px] sm:w-[220px] min-w-0 shrink">
                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-slate-400" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search users..."
-                  className="w-full sm:w-[250px] h-[40px] pl-9 pr-3 border border-gray-300 dark:border-slate-700 rounded-xl text-sm text-gray-700 dark:text-slate-200 bg-white dark:bg-[#1E293B] placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                  className={`w-full h-9 ${search ? "pl-9 pr-8" : "pl-9 pr-3"} border border-gray-200 dark:border-slate-700/90 rounded-lg text-sm text-gray-700 dark:text-slate-200 bg-white dark:bg-[#1E293B] placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition`}
                 />
+                {search && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-md text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700/80 transition cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
               {/* View Toggle */}
-              <div className="inline-flex h-[40px] p-1 border border-gray-200 dark:border-slate-700 rounded-xl bg-gray-100/80 dark:bg-[#1E293B] shrink-0">
+              <div className="inline-flex h-9 p-0.5 border border-gray-200 dark:border-slate-700/90 rounded-lg bg-gray-100/80 dark:bg-[#1E293B] shrink-0">
                 <button
                   type="button"
                   title="Gallery view"
+                  aria-pressed={view === "gallery"}
                   onClick={() => setView("gallery")}
-                  className={`px-4 rounded-lg text-sm font-medium transition cursor-pointer ${view === "gallery"
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
+                  className={`inline-flex items-center px-3 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap ${view === "gallery"
+                    ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs ring-1 ring-gray-200/80 dark:ring-slate-600/70"
+                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
                     }`}
                 >
                   Gallery
@@ -523,10 +541,11 @@ export default function ScreenshotsCard({
                 <button
                   type="button"
                   title="Timeline view"
+                  aria-pressed={view === "timeline"}
                   onClick={() => setView("timeline")}
-                  className={`px-4 rounded-lg text-sm font-medium transition cursor-pointer ${view === "timeline"
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
+                  className={`inline-flex items-center px-3 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap ${view === "timeline"
+                    ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs ring-1 ring-gray-200/80 dark:ring-slate-600/70"
+                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
                     }`}
                 >
                   Timeline
@@ -535,58 +554,61 @@ export default function ScreenshotsCard({
             </div>
 
             {/* Right Controls */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
 
               {/* Capture Filter */}
-              <div className="flex items-center gap-1.5 text-sm">
-                <span className="font-medium text-gray-600 dark:text-slate-400 hidden sm:inline mr-1">
-                  Showing:
-                </span>
-
+              <div className="inline-flex h-9 p-0.5 border border-gray-200 dark:border-slate-700/90 rounded-lg bg-gray-100/90 dark:bg-[#1E293B] shrink-0">
                 <button
                   type="button"
                   title="Captured"
+                  aria-pressed={captureFilter === "captured"}
                   onClick={() => setCaptureFilter("captured")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${captureFilter === "captured"
-                    ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
-                    : "bg-gray-100 dark:bg-slate-800/80 text-gray-600 dark:text-slate-300 border-transparent hover:bg-gray-200 dark:hover:bg-slate-700"
+                  className={`inline-flex items-center gap-1.5 px-2.5 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap ${captureFilter === "captured"
+                    ? "bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-xs ring-1 ring-emerald-200/80 dark:ring-emerald-700/50"
+                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
                     }`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span className={`h-1.5 w-1.5 rounded-full bg-emerald-500 ${captureFilter === "captured" ? "opacity-100" : "opacity-60"}`} />
                   <span>Captured</span>
-                  <span className="opacity-75">({capturedCount})</span>
+                  <span className="tabular-nums opacity-75">({capturedCount})</span>
                 </button>
 
                 <button
                   type="button"
                   title="Uncaptured"
+                  aria-pressed={captureFilter === "uncaptured"}
                   onClick={() => setCaptureFilter("uncaptured")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${captureFilter === "uncaptured"
-                    ? "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60"
-                    : "bg-gray-100 dark:bg-slate-800/80 text-gray-600 dark:text-slate-300 border-transparent hover:bg-gray-200 dark:hover:bg-slate-700"
+                  className={`inline-flex items-center gap-1.5 px-2.5 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap ${captureFilter === "uncaptured"
+                    ? "bg-white dark:bg-slate-800 text-rose-700 dark:text-rose-300 shadow-xs ring-1 ring-rose-200/80 dark:ring-rose-700/50"
+                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
                     }`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                  <span className={`h-1.5 w-1.5 rounded-full bg-rose-500 ${captureFilter === "uncaptured" ? "opacity-100" : "opacity-60"}`} />
                   <span>Uncaptured</span>
-                  <span className="opacity-75">({uncapturedCount})</span>
+                  <span className="tabular-nums opacity-75">({uncapturedCount})</span>
                 </button>
               </div>
 
               {/* User Count */}
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-slate-700/80 bg-gray-50 dark:bg-[#1E293B]/70 px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-slate-300 whitespace-nowrap">
+              <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-200 dark:border-slate-700/90 bg-white dark:bg-[#1E293B] px-3 text-xs font-medium text-gray-600 dark:text-slate-300 whitespace-nowrap shrink-0">
                 <span>Users:</span>
-                <span className="font-semibold text-gray-900 dark:text-white">{finalUsers.length}</span>
+                <span className="font-semibold tabular-nums text-gray-900 dark:text-white">{finalUsers.length}</span>
               </div>
 
               {/* Export */}
               <button
                 type="button"
-                title="Export screenshots"
+                title={selectedUsers.length > 0 ? "Export screenshots for selected users (ZIP)" : "Export screenshots (ZIP)"}
+                disabled={isExporting}
                 onClick={handleExport}
-                className="inline-flex items-center gap-2 h-[38px] px-4 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 active:bg-indigo-800 transition shadow-sm cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 px-3.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 disabled:cursor-not-allowed transition shadow-xs cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Download className="w-4 h-4" />
-                Export
+                {isExporting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                <span>{isExporting ? "Exporting..." : "Export"}</span>
               </button>
             </div>
           </div>
