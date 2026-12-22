@@ -16,6 +16,7 @@ type Props = {
     loading: boolean;
     onRead: (id: string) => void;
     onMarkAllRead: () => void;
+    onDelete?: ((id: string) => void) | undefined;
     onViewAll?: () => void;
     onNotificationClick?: (
         notification: Notification,
@@ -30,6 +31,7 @@ export default function NotificationDropdown({
     loading,
     onRead,
     onMarkAllRead,
+    onDelete,
     onViewAll,
     onNotificationClick,
     style,
@@ -104,6 +106,7 @@ export default function NotificationDropdown({
                             key={notification._id}
                             notification={notification}
                             onRead={onRead}
+                            onDelete={onDelete}
                             onClick={handleNotificationClick}
                         />
                     ))

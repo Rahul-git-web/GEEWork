@@ -246,14 +246,102 @@ export const deleteNotification = async (req, res) => {
             });
         }
 
+        const unreadCount = await Notification.countDocuments({
+            recipient: callerUserId,
+            organization: callerOrgId,
+            read: false,
+        });
+
         res.json({
             message: "Notification deleted successfully.",
+            unreadCount,
         });
     } catch (error) {
         console.error("DELETE NOTIFICATION ERROR:", error);
 
         res.status(500).json({
             message: "Failed to delete notification.",
+        });
+    }
+};
+
+export const deleteNotifications = async (req, res) => {
+    try {
+        const callerUserId = normalizeId(req.user?._id || req.user?.id);
+        const callerOrgId = normalizeId(
+            req.user?.organization?._id ||
+            req.user?.organizationId ||
+            req.user?.organization?.id ||
+            req.user?.organization
+        );
+
+        if (!callerUserId || !callerOrgId) {
+            return res.status(401).json({
+                message: "Unauthorized: Missing authentication or organization context.",
+            });
+        }
+
+        const requestedOrgId = normalizeId(
+            req.query?.organizationId ||
+            req.query?.organization ||
+            req.body?.organizationId ||
+            req.body?.organization
+        );
+        if (requestedOrgId && requestedOrgId !== callerOrgId) {
+            return res.status(403).json({
+                message: "Forbidden: Cross-tenant notification access denied.",
+            });
+        }
+
+        const rawIds = req.body?.ids;
+        if (!Array.isArray(rawIds)) {
+            return res.status(400).json({
+                message: "ids must be a non-empty array of notification IDs.",
+            });
+        }
+
+        const ids = Array.from(
+            new Set(
+                rawIds
+                    .map((id) => normalizeId(id))
+                    .filter(Boolean)
+            )
+        );
+
+        if (ids.length === 0) {
+            return res.status(400).json({
+                message: "At least one valid notification ID is required.",
+            });
+        }
+
+        if (ids.length > 100) {
+            return res.status(400).json({
+                message: "You can delete at most 100 notifications at once.",
+            });
+        }
+
+        const result = await Notification.deleteMany({
+            _id: { $in: ids },
+            recipient: callerUserId,
+            organization: callerOrgId,
+        });
+
+        const unreadCount = await Notification.countDocuments({
+            recipient: callerUserId,
+            organization: callerOrgId,
+            read: false,
+        });
+
+        res.json({
+            message: "Notifications deleted successfully.",
+            deletedCount: result?.deletedCount ?? 0,
+            unreadCount,
+        });
+    } catch (error) {
+        console.error("BULK DELETE NOTIFICATIONS ERROR:", error);
+
+        res.status(500).json({
+            message: "Failed to delete notifications.",
         });
     }
 };

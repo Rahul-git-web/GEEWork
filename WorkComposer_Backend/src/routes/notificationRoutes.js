@@ -6,6 +6,7 @@ import {
   markNotificationAsRead,
   markAllNotificationsAsRead,
   deleteNotification,
+  deleteNotifications,
   updateOrganizationNotifications,
 } from "../controllers/notification.controller.js";
 
@@ -19,6 +20,8 @@ router.get("/", protect, getNotifications);
 router.get("/unread-count", protect, getUnreadNotificationCount);
 
 router.patch("/:id/read", protect, markNotificationAsRead);
+
+router.post("/bulk-delete", protect, deleteNotifications);
 
 router.delete("/:id", protect, deleteNotification);
 

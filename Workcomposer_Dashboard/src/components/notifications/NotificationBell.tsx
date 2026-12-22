@@ -30,6 +30,7 @@ export default function NotificationBell() {
         loading,
         markAsRead,
         markAllAsRead,
+        deleteNotification,
     } = useNotifications();
 
     const updatePosition = useCallback(() => {
@@ -187,6 +188,7 @@ export default function NotificationBell() {
                         loading={loading}
                         onRead={markAsRead}
                         onMarkAllRead={markAllAsRead}
+                        onDelete={deleteNotification}
                         onViewAll={handleViewAll}
                         onNotificationClick={
                             handleNotificationClick

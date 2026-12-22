@@ -32,6 +32,25 @@ type NotificationResponse = {
     };
 };
 
+type DeleteNotificationResponse = {
+    message: string;
+    unreadCount?: number;
+};
+
+type BulkDeleteNotificationsResponse = {
+    message: string;
+    deletedCount: number;
+    unreadCount?: number;
+};
+
+type NotificationsChangedDetail = {
+    ids?: string[] | undefined;
+    unreadCount?: number | undefined;
+    sourceId?: symbol | undefined;
+};
+
+const NOTIFICATIONS_CHANGED_EVENT = "notifications:changed";
+
 export default function useNotifications() {
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -39,14 +58,35 @@ export default function useNotifications() {
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const activeControllerRef = useRef<AbortController | null>(null);
+    const instanceIdRef = useRef<symbol>(Symbol("notifications"));
+    const notificationsRef = useRef<Notification[]>(notifications);
+    const pageRef = useRef(page);
+    const totalPagesRef = useRef(totalPages);
 
-    const fetchNotifications = useCallback(async (requestedPage = 1) => {
+    useEffect(() => {
+        notificationsRef.current = notifications;
+    }, [notifications]);
+
+    useEffect(() => {
+        pageRef.current = page;
+    }, [page]);
+
+    useEffect(() => {
+        totalPagesRef.current = totalPages;
+    }, [totalPages]);
+
+    const fetchNotifications = useCallback(async (
+        requestedPage = 1,
+        options?: { silent?: boolean },
+    ) => {
         activeControllerRef.current?.abort();
         const controller = new AbortController();
         activeControllerRef.current = controller;
 
         try {
-            setLoading(true);
+            if (!options?.silent) {
+                setLoading(true);
+            }
 
             const { data } =
                 await API.get<NotificationResponse>(
@@ -151,25 +191,162 @@ export default function useNotifications() {
     }, []);
 
     const deleteNotification = useCallback(
-        async (id: string) => {
+        async (id: string): Promise<boolean> => {
             try {
-                await API.delete(`/notifications/${id}`);
+                const { data } = await API.delete<DeleteNotificationResponse>(
+                    `/notifications/${id}`,
+                );
 
-                setNotifications((current) => {
-                    const target = current.find((item) => item._id === id);
-                    if (target && !target.read) {
-                        setUnreadCount((count) => Math.max(count - 1, 0));
-                    }
-                    return current.filter((item) => item._id !== id);
-                });
+                const currentItems = notificationsRef.current;
+                const target = currentItems.find((item) => item._id === id);
+                const remaining = currentItems.filter((item) => item._id !== id);
+
+                setNotifications(remaining);
+
+                if (typeof data?.unreadCount === "number") {
+                    setUnreadCount(data.unreadCount);
+                } else if (target && !target.read) {
+                    setUnreadCount((count) => Math.max(count - 1, 0));
+                }
+
+                if (typeof window !== "undefined") {
+                    window.dispatchEvent(
+                        new CustomEvent<NotificationsChangedDetail>(
+                            NOTIFICATIONS_CHANGED_EVENT,
+                            {
+                                detail: {
+                                    ids: [id],
+                                    unreadCount: data?.unreadCount,
+                                    sourceId: instanceIdRef.current,
+                                },
+                            },
+                        ),
+                    );
+                }
+
+                if (remaining.length === 0 && pageRef.current > 1) {
+                    const nextPage =
+                        pageRef.current >= totalPagesRef.current
+                            ? pageRef.current - 1
+                            : pageRef.current;
+                    await fetchNotifications(nextPage);
+                }
+
+                return true;
             } catch (error: any) {
                 console.error("DELETE NOTIFICATION ERROR:", error);
 
                 toast.error("Failed to delete notification.");
+                return false;
             }
         },
-        [],
+        [fetchNotifications],
     );
+
+    const deleteNotifications = useCallback(
+        async (ids: string[]): Promise<boolean> => {
+            const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+            if (uniqueIds.length === 0) {
+                return false;
+            }
+
+            try {
+                const { data } = await API.post<BulkDeleteNotificationsResponse>(
+                    "/notifications/bulk-delete",
+                    { ids: uniqueIds },
+                );
+
+                const idSet = new Set(uniqueIds);
+                const currentItems = notificationsRef.current;
+                const removedUnreadCount = currentItems.filter(
+                    (item) => idSet.has(item._id) && !item.read,
+                ).length;
+                const remaining = currentItems.filter(
+                    (item) => !idSet.has(item._id),
+                );
+
+                setNotifications(remaining);
+
+                if (typeof data?.unreadCount === "number") {
+                    setUnreadCount(data.unreadCount);
+                } else if (removedUnreadCount > 0) {
+                    setUnreadCount((count) =>
+                        Math.max(count - removedUnreadCount, 0),
+                    );
+                }
+
+                if (typeof window !== "undefined") {
+                    window.dispatchEvent(
+                        new CustomEvent<NotificationsChangedDetail>(
+                            NOTIFICATIONS_CHANGED_EVENT,
+                            {
+                                detail: {
+                                    ids: uniqueIds,
+                                    unreadCount: data?.unreadCount,
+                                    sourceId: instanceIdRef.current,
+                                },
+                            },
+                        ),
+                    );
+                }
+
+                if (remaining.length === 0 && pageRef.current > 1) {
+                    const nextPage =
+                        pageRef.current >= totalPagesRef.current
+                            ? pageRef.current - 1
+                            : pageRef.current;
+                    await fetchNotifications(nextPage);
+                } else if (remaining.length === 0 && totalPagesRef.current > 1) {
+                    await fetchNotifications(1);
+                }
+
+                return true;
+            } catch (error: any) {
+                console.error("BULK DELETE NOTIFICATIONS ERROR:", error);
+
+                toast.error("Failed to delete selected notifications.");
+                return false;
+            }
+        },
+        [fetchNotifications],
+    );
+
+    useEffect(() => {
+        const handleNotificationsChanged = (event: Event) => {
+            const detail = (
+                event as CustomEvent<NotificationsChangedDetail>
+            ).detail;
+
+            if (detail?.sourceId === instanceIdRef.current) {
+                return;
+            }
+
+            if (detail?.ids && detail.ids.length > 0) {
+                const idSet = new Set(detail.ids);
+                setNotifications((current) =>
+                    current.filter((item) => !idSet.has(item._id)),
+                );
+            }
+
+            if (typeof detail?.unreadCount === "number") {
+                setUnreadCount(detail.unreadCount);
+            }
+
+            void fetchNotifications(pageRef.current, { silent: true });
+        };
+
+        window.addEventListener(
+            NOTIFICATIONS_CHANGED_EVENT,
+            handleNotificationsChanged,
+        );
+
+        return () => {
+            window.removeEventListener(
+                NOTIFICATIONS_CHANGED_EVENT,
+                handleNotificationsChanged,
+            );
+        };
+    }, [fetchNotifications]);
 
     useEffect(() => {
         fetchNotifications();
@@ -226,5 +403,6 @@ export default function useNotifications() {
         markAsRead,
         markAllAsRead,
         deleteNotification,
+        deleteNotifications,
     };
 }
