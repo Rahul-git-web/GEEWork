@@ -34,9 +34,73 @@ export const isPublicNonRedirectRoute = (pathname?: string): boolean => {
 };
 
 const CONNECT_ERROR_LOG_COOLDOWN_MS = 60_000;
+const SOCKET_REFRESH_COOLDOWN_MS = 10_000;
 
 let lastConnectErrorKey = "";
 let lastConnectErrorLogAt = 0;
+let socketRefreshInFlight: Promise<boolean> | null = null;
+let lastSocketRefreshAttemptAt = 0;
+
+function getCsrfTokenFromCookie(): string | null {
+    if (typeof document === "undefined") {
+        return null;
+    }
+    const match = document.cookie.match(/(?:^|;\s*)csrfToken=([^;]+)/);
+    return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+async function attemptSocketTokenRefresh(): Promise<boolean> {
+    if (typeof window === "undefined") {
+        return false;
+    }
+
+    if (socketRefreshInFlight) {
+        return socketRefreshInFlight;
+    }
+
+    const now = Date.now();
+    if (now - lastSocketRefreshAttemptAt < SOCKET_REFRESH_COOLDOWN_MS) {
+        return false;
+    }
+    lastSocketRefreshAttemptAt = now;
+
+    socketRefreshInFlight = (async () => {
+        try {
+            if (window.electronAPI?.refreshToken) {
+                const result = await window.electronAPI.refreshToken();
+                if (result?.success && result?.accessToken) {
+                    await reconnectSocketWithToken(result.accessToken);
+                    return true;
+                }
+                return false;
+            }
+
+            const csrfToken = getCsrfTokenFromCookie();
+            const res = await fetch(`${resolveSocketUrl()}/api/auth/refresh`, {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+                },
+                body: JSON.stringify({}),
+            });
+
+            if (!res.ok) {
+                return false;
+            }
+
+            await reconnectSocketWithToken();
+            return true;
+        } catch {
+            return false;
+        } finally {
+            socketRefreshInFlight = null;
+        }
+    })();
+
+    return socketRefreshInFlight;
+}
 
 function resolveSocketUrl(): string {
     const rawCandidate =
@@ -230,6 +294,21 @@ socket.on("disconnect", (reason) => {
  */
 socket.on("connect_error", (error) => {
     const message = error?.message || "unknown";
+
+    if (message === "TOKEN_EXPIRED") {
+        /*
+         * Pause built-in reconnect attempts while performing a single guarded refresh.
+         */
+        socket.disconnect();
+
+        void attemptSocketTokenRefresh().then((refreshed) => {
+            if (!refreshed) {
+                console.warn("SOCKET AUTH FAILED:", message);
+            }
+        });
+
+        return;
+    }
 
     if (isAuthSocketError(message)) {
         console.warn("SOCKET AUTH FAILED:", message);

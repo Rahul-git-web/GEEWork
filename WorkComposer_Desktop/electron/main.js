@@ -1236,6 +1236,9 @@ async function loadTrackingSettings() {
   try {
     if (!authToken) return false;
 
+    const activeToken = await ensureDesktopAuthToken(false);
+    if (!activeToken) return false;
+
     const prevTrackingMode = trackingSettings?.tracking?.trackingMode;
     const prevCaptureEnabled = trackingSettings?.screenCapture?.enabled;
     const prevScreenshotFrequency =
@@ -1247,7 +1250,7 @@ async function loadTrackingSettings() {
       `${API_BASE_URL}/time-tracking/settings/effective`,
       {
         headers: {
-          Authorization: `Bearer ${authToken}`,
+          Authorization: `Bearer ${activeToken}`,
         },
       },
     );

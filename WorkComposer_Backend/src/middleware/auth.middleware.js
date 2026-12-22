@@ -39,13 +39,14 @@ export const protect = async (req, res, next) => {
 
     next();
   } catch (err) {
-    console.error(err);
-
     if (err.name === "TokenExpiredError") {
       return res.status(401).json({
         message: "Token expired",
+        code: "TOKEN_EXPIRED",
       });
     }
+
+    console.error(err);
 
     return res.status(401).json({
       message: "Not authorized, token failed",
