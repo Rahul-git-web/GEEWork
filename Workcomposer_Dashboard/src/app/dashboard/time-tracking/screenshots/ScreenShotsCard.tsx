@@ -720,11 +720,11 @@ export default function ScreenshotsCard({
             </div>
           ) : (
             <div
-              className={`grid gap-5 ${finalUsers.length === 1
-                ? "grid-cols-1 max-w-md"
+              className={`grid gap-4 ${finalUsers.length === 1
+                ? "grid-cols-1 max-w-[380px]"
                 : finalUsers.length === 2
-                  ? "grid-cols-1 md:grid-cols-2 max-w-4xl"
-                  : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                  ? "grid-cols-1 sm:grid-cols-2 max-w-[780px]"
+                  : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
                 }`}
             >
               {finalUsers.map((user: any) => {
@@ -773,33 +773,33 @@ export default function ScreenshotsCard({
                     className="group/card flex flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm transition-all duration-200 hover:border-indigo-300 dark:hover:border-indigo-500/60 hover:shadow-md"
                   >
                     {/* User Header */}
-                    <div className="flex items-center justify-between gap-3 border-b border-gray-100 dark:border-[#22324D] bg-gray-50/70 dark:bg-[#1E293B]/60 px-4 py-3.5">
-                      <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex items-center justify-between gap-2 border-b border-gray-100 dark:border-[#22324D] bg-gray-50/70 dark:bg-[#1E293B]/60 px-3 py-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         {user.avatar?.trim() ? (
                           <img
                             src={user.avatar}
                             alt={`${user.firstName} ${user.lastName}`}
-                            className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-slate-800"
+                            className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-slate-800"
                           />
                         ) : (
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                             {user.firstName?.charAt(0).toUpperCase() || "U"}
                             {user.lastName?.charAt(0).toUpperCase() || ""}
                           </div>
                         )}
 
                         <div className="min-w-0">
-                          <h3 className="truncate text-sm font-semibold text-gray-900 dark:text-white">
+                          <h3 className="truncate text-[13px] font-semibold leading-tight text-gray-900 dark:text-white">
                             {user.firstName} {user.lastName}
                           </h3>
-                          <p className="truncate text-xs text-gray-500 dark:text-slate-400">
+                          <p className="truncate text-[11px] leading-tight text-gray-500 dark:text-slate-400">
                             {user.email}
                           </p>
                         </div>
                       </div>
 
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${userShots.length > 0
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold border ${userShots.length > 0
                           ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-100 dark:border-indigo-800/60"
                           : "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 border-gray-200 dark:border-slate-700"
                           }`}
@@ -811,58 +811,60 @@ export default function ScreenshotsCard({
                     </div>
 
                     {/* Latest Screenshot Preview */}
-                    {latestShot?.imageUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => openShotDetails(latestShot)}
-                        className="group relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-slate-900 border-b border-gray-100 dark:border-[#22324D] text-left cursor-pointer"
-                      >
-                        <TimelineImage
-                          key={latestShot.imageUrl}
-                          src={latestShot.imageUrl}
-                        />
-
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
-
-                        <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-slate-950/80 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
-                          <Clock3 className="h-3 w-3 text-indigo-300 shrink-0" />
-                          <span>{formatScreenshotTime(latestShot.capturedAt, userTz)}</span>
-                        </div>
-
-                        <div className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-md bg-slate-950/80 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
-                          <span
-                            className="h-1.5 w-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: getActivityColor(latestScore) }}
+                    <div className="px-3 pt-2.5 shrink-0">
+                      {latestShot?.imageUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => openShotDetails(latestShot)}
+                          className="group relative block h-[168px] max-h-[168px] w-full aspect-video overflow-hidden rounded-lg border border-gray-200 dark:border-[#22324D] bg-gray-100 dark:bg-slate-900 text-left cursor-pointer"
+                        >
+                          <TimelineImage
+                            key={latestShot.imageUrl}
+                            src={latestShot.imageUrl}
                           />
-                          <span>{latestScore}%</span>
+
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-11 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-transparent" />
+
+                          <div className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                            <Clock3 className="h-3 w-3 text-indigo-300 shrink-0" />
+                            <span>{formatScreenshotTime(latestShot.capturedAt, userTz)}</span>
+                          </div>
+
+                          <div className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: getActivityColor(latestScore) }}
+                            />
+                            <span>{latestScore}%</span>
+                          </div>
+                        </button>
+                      ) : (
+                        <div className="h-[168px] max-h-[168px] w-full aspect-video rounded-lg bg-gray-50 dark:bg-slate-900/70 border border-gray-200 dark:border-[#22324D] flex flex-col items-center justify-center px-3 text-center">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 mb-1.5">
+                            <Camera className="w-4 h-4" />
+                          </div>
+                          <span className="text-xs font-medium text-gray-600 dark:text-slate-300">
+                            No captures yet
+                          </span>
+                          <span className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">
+                            No screenshots recorded for this filter
+                          </span>
                         </div>
-                      </button>
-                    ) : (
-                      <div className="aspect-video w-full bg-gray-50 dark:bg-slate-900/70 border-b border-gray-100 dark:border-[#22324D] flex flex-col items-center justify-center px-4 text-center">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 mb-2">
-                          <Camera className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-medium text-gray-600 dark:text-slate-300">
-                          No captures yet
-                        </span>
-                        <span className="text-[11px] text-gray-400 dark:text-slate-500 mt-0.5">
-                          No screenshots recorded for this filter
-                        </span>
-                      </div>
-                    )}
+                      )}
+                    </div>
 
                     {/* Latest Metadata & Filmstrip */}
                     {userShots.length > 0 && (
-                      <div className="px-4 pt-3 space-y-2.5">
+                      <div className="px-3 pt-2 space-y-1.5 shrink-0">
                         <div className="flex items-center justify-between gap-2 min-w-0">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <Activity className="h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
-                            <span className="truncate text-xs font-semibold text-gray-800 dark:text-slate-100">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <Activity className="h-3 w-3 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                            <span className="truncate text-[11px] font-semibold text-gray-800 dark:text-slate-100">
                               {latestShot?.appName || "Unknown App"}
                             </span>
                           </div>
                           <span
-                            className="truncate max-w-[55%] text-[11px] text-gray-500 dark:text-slate-400"
+                            className="truncate max-w-[52%] text-[10px] text-gray-500 dark:text-slate-400"
                             title={latestShot?.windowTitle || undefined}
                           >
                             {latestShot?.windowTitle || "No window title"}
@@ -870,7 +872,7 @@ export default function ScreenshotsCard({
                         </div>
 
                         {recentThumbnails.length > 1 && (
-                          <div className="grid grid-cols-4 gap-2">
+                          <div className="grid grid-cols-4 gap-1.5">
                             {recentThumbnails.map((shot: any, thumbIdx: number) => {
                               const thumbScore = Number(shot.activityScore) || 0;
                               return (
@@ -879,7 +881,7 @@ export default function ScreenshotsCard({
                                   type="button"
                                   onClick={() => openShotDetails(shot)}
                                   title={`${shot.appName || "Screenshot"} (${formatScreenshotTime(shot.capturedAt, userTz)})`}
-                                  className="group relative aspect-video overflow-hidden rounded-lg border border-gray-200 dark:border-[#22324D] bg-gray-100 dark:bg-slate-900 hover:border-indigo-400 dark:hover:border-indigo-500 transition cursor-pointer"
+                                  className="group relative block h-10 w-full overflow-hidden rounded-md border border-gray-200 dark:border-[#22324D] bg-gray-100 dark:bg-slate-900 hover:border-indigo-400 dark:hover:border-indigo-500 transition cursor-pointer"
                                 >
                                   <TimelineImage src={shot.imageUrl} />
                                   <span
@@ -895,12 +897,12 @@ export default function ScreenshotsCard({
                     )}
 
                     {/* Footer */}
-                    <div className="mt-auto px-4 py-3 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-slate-300">
+                    <div className="mt-auto px-3 py-2 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-slate-300">
                         {userShots.length > 0 ? (
                           <>
                             <span
-                              className="h-2 w-2 rounded-full shrink-0"
+                              className="h-1.5 w-1.5 rounded-full shrink-0"
                               style={{ backgroundColor: getActivityColor(avgScore) }}
                             />
                             <span className="font-medium">
@@ -919,7 +921,7 @@ export default function ScreenshotsCard({
                         title="See all"
                         disabled={!userShots.length}
                         onClick={openUserModal}
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition ${userShots.length
+                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition ${userShots.length
                           ? "cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/70 dark:text-indigo-300 dark:border-indigo-800/60"
                           : "bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 cursor-not-allowed"
                           }`}
