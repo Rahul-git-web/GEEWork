@@ -10,7 +10,6 @@ import {
 
 import PersonalHomeDashboard from "./home/PersonalHomeDashboard";
 import TeamHomeDashboard from "./home/TeamHomeDashboard";
-import ThemeSelector from "@/app/desktop-components/desktop/ThemeSelector";
 import { useOptionalDesktop } from "@/context/DesktopContext";
 
 export default function HomeContentModule() {
@@ -145,31 +144,21 @@ export default function HomeContentModule() {
         }`}
         data-testid="time-home-personal-shell"
       >
-        {/* WORKCOMPOSER-118: Dedicated Theme Selector between Dashboard Navbar and Time Tracking Module Navigation */}
-        {!isDesktop && (
-          <div
-            data-testid="time-home-theme-selector-bar"
-            className="flex items-center justify-end w-full pb-1"
-          >
-            <ThemeSelector />
-          </div>
-        )}
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shrink-0">
-              <HiOutlineUser className="w-5 h-5" />
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/70 flex items-center justify-center shrink-0">
+              <HiOutlineUser className="w-4 h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-gray-900 dark:text-white">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white tracking-tight">
                   Time Tracking Home
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
                   Personal Mode
                 </span>
               </div>
-              <p className="text-xs text-gray-500 dark:text-slate-400">
+              <p className="text-xs text-gray-500 dark:text-slate-400 truncate">
                 Personal activity and performance dashboard.
               </p>
             </div>
@@ -188,45 +177,35 @@ export default function HomeContentModule() {
         isDesktop ? "px-4 sm:px-6 lg:px-8 max-w-[1700px] mx-auto" : ""
       }`}
     >
-      {/* WORKCOMPOSER-118: Dedicated Theme Selector between Dashboard Navbar and Time Tracking Module Navigation */}
-      {!isDesktop && (
-        <div
-          data-testid="time-home-theme-selector-bar"
-          className="flex items-center justify-end w-full pb-1"
-        >
-          <ThemeSelector />
-        </div>
-      )}
-
-      {/* Team User View Selector Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shrink-0">
-            <HiUsers className="w-5 h-5" />
+      {/* Compact Unified Home Header & View Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/70 flex items-center justify-center shrink-0">
+            <HiUsers className="w-4 h-4" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-gray-900 dark:text-white">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white tracking-tight">
                 Time Tracking Home
               </h2>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
                 Team Access
               </span>
             </div>
-            <p className="text-xs text-gray-500 dark:text-slate-400">
-              Switch between your personal tracking dashboard and team overview.
+            <p className="text-xs text-gray-500 dark:text-slate-400 truncate hidden sm:block">
+              Switch between your personal dashboard and team overview.
             </p>
           </div>
         </div>
 
         {/* View Switcher Pills */}
-        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center bg-gray-100 dark:bg-slate-800/80 p-1 rounded-xl border border-gray-200 dark:border-slate-700/60">
             <button
               type="button"
               onClick={() => handleTabChange("personal")}
               data-testid="tab-personal-home"
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === "personal"
                   ? "bg-white dark:bg-[#0F172A] text-indigo-600 dark:text-indigo-400 shadow-2xs"
                   : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white"
@@ -239,7 +218,7 @@ export default function HomeContentModule() {
               type="button"
               onClick={() => handleTabChange("team")}
               data-testid="tab-team-home"
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === "team"
                   ? "bg-white dark:bg-[#0F172A] text-indigo-600 dark:text-indigo-400 shadow-2xs"
                   : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white"

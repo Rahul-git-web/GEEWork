@@ -4,7 +4,6 @@ import React, { useMemo } from "react";
 import { useDashboard } from "@/context/DashboardContext";
 import { getReportAccessLabel } from "@/utils/reportAccess";
 import {
-  HiUsers,
   HiOutlineBuildingOffice2,
   HiOutlineShieldCheck,
   HiArrowPath,
@@ -42,38 +41,31 @@ export default function TeamHomeHeader({
   }, [user]);
 
   return (
-    <div className="w-full rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm p-5 sm:p-6 transition-colors duration-200">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-        {/* Left: Team Home Identity & Context */}
-        <div className="flex items-start sm:items-center gap-4">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shrink-0">
-            <HiUsers className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                Team Home
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">
-                Team Mode
-              </span>
-              {workspaceName && (
-                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700">
-                  <HiOutlineBuildingOffice2 className="w-3.5 h-3.5 text-gray-500 dark:text-slate-400" />
-                  <span>{workspaceName}</span>
-                </span>
-              )}
-            </div>
-            <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
-              Operational management dashboard and team activity analytics.
-            </p>
-          </div>
+    <div className="w-full rounded-xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] px-4 py-3 shadow-xs transition-colors duration-200">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Left: Compact Team Home Context */}
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 className="text-base font-bold text-gray-900 dark:text-white tracking-tight">
+            Team Home
+          </h1>
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">
+            Team Mode
+          </span>
+          {workspaceName && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700">
+              <HiOutlineBuildingOffice2 className="w-3 h-3 text-gray-500 dark:text-slate-400 shrink-0" />
+              <span className="truncate max-w-[180px]">{workspaceName}</span>
+            </span>
+          )}
+          <span className="hidden xl:inline text-xs text-gray-400 dark:text-slate-500 pl-1">
+            Operational management &amp; team activity
+          </span>
         </div>
 
-        {/* Right: User Context & Optional Refresh Action */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-[#1E293B]/60 border border-gray-100 dark:border-[#22324D]/80 text-xs">
-            <HiOutlineShieldCheck className="w-4 h-4 text-gray-500 dark:text-slate-400" />
+        {/* Right: Scope Badge & Refresh Action */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-50 dark:bg-[#1E293B]/70 border border-gray-200/80 dark:border-[#22324D] text-[11px]">
+            <HiOutlineShieldCheck className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
             <span className="text-gray-500 dark:text-slate-400 font-medium">Scope:</span>
             <span className="font-semibold text-gray-900 dark:text-white uppercase">
               {reportAccessLabel}
@@ -89,11 +81,11 @@ export default function TeamHomeHeader({
               aria-disabled={disabled || isRefreshing}
               title={
                 disabled
-                  ? "Team metrics refresh will be available once live team data is connected in Phase 113D-C"
+                  ? "Team metrics refresh is currently unavailable"
                   : "Refresh team dashboard"
               }
               aria-label="Refresh team dashboard"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] hover:bg-gray-50 dark:hover:bg-[#1E293B] text-gray-700 dark:text-slate-300 transition-colors shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#1E293B]/70 hover:bg-gray-50 dark:hover:bg-[#1E293B] text-gray-700 dark:text-slate-200 transition-colors shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <HiArrowPath
                 className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-indigo-600 dark:text-indigo-400" : ""}`}

@@ -12,6 +12,7 @@ import ReportsModal from "./time-tracking/attendance/reports/ReportsModal";
 import toast from "react-hot-toast";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import socket, { disconnectSocket } from "@/socket/socket";
+import ThemeSelector from "@/app/desktop-components/desktop/ThemeSelector";
 
 import { useDashboard } from "@/context/DashboardContext";
 
@@ -424,11 +425,16 @@ const DashNavbar = ({ sidebarOpen = false, onOpenSidebar }) => {
                 </div>
 
                 {/* Role */}
-                <div className="mb-4">
+                <div className="mb-3">
                   <p className="text-sm text-gray-900 dark:text-white font-medium">Role</p>
                   <p className="text-xs text-gray-500 dark:text-slate-400 font-sm">
                     {user?.role || "Owner"}
                   </p>
+                </div>
+
+                {/* Theme */}
+                <div className="border-t border-gray-100 dark:border-slate-700 pt-3 mt-3 mb-1">
+                  <ThemeSelector layout="stacked" />
                 </div>
 
                 {/* Sign out */}

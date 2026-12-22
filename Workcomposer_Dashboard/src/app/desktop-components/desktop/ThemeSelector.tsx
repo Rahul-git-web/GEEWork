@@ -18,6 +18,7 @@ export interface ThemeSelectorProps {
     onThemeChange?: (mode: ThemeMode) => void;
     effectiveTheme?: EffectiveTheme;
     className?: string;
+    layout?: "inline" | "stacked";
 }
 
 export default function ThemeSelector({
@@ -25,6 +26,7 @@ export default function ThemeSelector({
     onThemeChange,
     effectiveTheme,
     className = "",
+    layout = "inline",
 }: ThemeSelectorProps) {
     const contextTheme = useTheme();
 
@@ -39,18 +41,58 @@ export default function ThemeSelector({
         { mode: "dark", label: "Dark", icon: Moon },
     ];
 
+    if (layout === "stacked") {
+        return (
+            <div className={`space-y-2 ${className}`}>
+                <span className={`block text-sm font-medium ${
+                    isDark ? "text-white" : "text-gray-900"
+                }`}>
+                    Theme
+                </span>
+
+                <div className={`grid grid-cols-3 gap-1 rounded-xl p-1 border ${
+                    isDark
+                        ? "bg-slate-900/70 border-slate-700"
+                        : "bg-gray-100 border-gray-200"
+                }`}>
+                    {options.map(({ mode, label, icon: Icon }) => {
+                        const active = currentMode === mode;
+                        return (
+                            <button
+                                key={mode}
+                                type="button"
+                                onClick={() => handleThemeChange(mode)}
+                                className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                                    active
+                                        ? "bg-indigo-600 text-white shadow-xs font-semibold"
+                                        : isDark
+                                        ? "text-slate-300 hover:text-white hover:bg-white/5"
+                                        : "text-gray-600 hover:text-gray-900 hover:bg-black/5"
+                                }`}
+                                title={`Switch to ${label} theme`}
+                            >
+                                <Icon className="w-3.5 h-3.5 shrink-0" />
+                                <span>{label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className={`flex items-center gap-2 ${className}`}>
             <span className={`text-[11px] font-semibold uppercase tracking-wider ${
-                isDark ? "text-gray-400" : "text-gray-500"
+                isDark ? "text-slate-400" : "text-gray-500"
             }`}>
                 Theme
             </span>
 
-            <div className={`flex items-center rounded-lg p-0.5 border ${
+            <div className={`flex items-center rounded-xl p-0.5 border ${
                 isDark
-                    ? "bg-[#0F172A] border-[#22324D]"
-                    : "bg-gray-100 border-gray-300"
+                    ? "bg-slate-800/80 border-slate-700/60"
+                    : "bg-gray-100 border-gray-200"
             }`}>
                 {options.map(({ mode, label, icon: Icon }) => {
                     const active = currentMode === mode;
@@ -59,11 +101,11 @@ export default function ThemeSelector({
                             key={mode}
                             type="button"
                             onClick={() => handleThemeChange(mode)}
-                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                                 active
-                                    ? "bg-blue-600 text-white shadow-sm font-semibold"
+                                    ? "bg-indigo-600 text-white shadow-xs font-semibold"
                                     : isDark
-                                    ? "text-gray-400 hover:text-white hover:bg-white/5"
+                                    ? "text-slate-400 hover:text-white hover:bg-white/5"
                                     : "text-gray-600 hover:text-gray-900 hover:bg-black/5"
                             }`}
                             title={`Switch to ${label} theme`}
