@@ -281,7 +281,7 @@ export default function DocsClient() {
                 PRODUCT DOCUMENTATION
               </div>
               <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                WorkComposer Guide &{" "}
+                GEEWork Guide &{" "}
                 <span className="bg-gradient-to-r from-indigo-400 to-blue-400 bg-clip-text text-transparent">
                   Platform Reference
                 </span>
@@ -535,7 +535,7 @@ export default function DocsClient() {
             </Link>
           </div>
 
-          <span className="text-xs text-slate-500">© 2026 WorkComposer</span>
+          <span className="text-xs text-slate-500">© 2026 GEEWork</span>
         </div>
       </footer>
     </div>

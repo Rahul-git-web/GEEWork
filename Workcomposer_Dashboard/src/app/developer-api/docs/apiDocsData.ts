@@ -673,15 +673,15 @@ export function buildOpenApiSpec() {
   return {
     openapi: "3.0.3",
     info: {
-      title: "WorkComposer Platform API",
+      title: "GEEWork Platform API",
       version: "1.0.0",
       description:
-        "WorkComposer API Reference covering organization `/api/v1` API key endpoints and authenticated REST endpoints.",
+        "GEEWork API Reference covering organization `/api/v1` API key endpoints and authenticated REST endpoints.",
     },
     servers: [
       {
         url: "http://localhost:5000",
-        description: "Local WorkComposer Backend Server",
+        description: "Local GEEWork Backend Server",
       },
     ],
     components: {

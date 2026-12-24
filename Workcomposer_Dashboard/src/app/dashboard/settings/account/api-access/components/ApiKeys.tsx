@@ -75,7 +75,7 @@ export default function ApiKeys() {
                             rel="noopener noreferrer"
                             className="inline-flex font-medium text-[#2F6BFF] dark:text-blue-400 hover:underline cursor-pointer"
                         >
-                            WorkComposer API Documentation
+                            GEEWork API Documentation
                             <TbExternalLink className="w-4 h-4 ml-1.5 mt-1" />
                         </Link>
                     </p>

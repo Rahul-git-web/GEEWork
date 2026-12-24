@@ -37,21 +37,21 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
     title: "Terms and Conditions",
     shortTitle: "Terms & Conditions",
     summary:
-      "The terms governing access to and use of the WorkComposer web dashboard, desktop tracking agent, APIs, and related services.",
+      "The terms governing access to and use of the GEEWork web dashboard, desktop tracking agent, APIs, and related services.",
     effectiveDate: LEGAL_EFFECTIVE_DATE,
     lastUpdated: LEGAL_EFFECTIVE_DATE,
     contactEmail: LEGAL_CONTACT_EMAIL,
     callout: {
       title: "Draft Policy Notice",
-      text: "This template summarizes standard operational terms for WorkComposer workspaces. Organizations should have legal counsel review before finalizing customer agreements.",
+      text: "This template summarizes standard operational terms for GEEWork workspaces. Organizations should have legal counsel review before finalizing customer agreements.",
     },
     sections: [
       {
         id: "acceptance",
         heading: "1. Acceptance of Terms",
         paragraphs: [
-          "By creating a WorkComposer account, starting a free trial, installing the desktop application, or accessing any part of the platform, you agree to be bound by these Terms and Conditions on behalf of yourself and, if applicable, the organization you represent.",
-          "If you do not agree to these terms, do not access or use WorkComposer services.",
+          "By creating a GEEWork account, starting a free trial, installing the desktop application, or accessing any part of the platform, you agree to be bound by these Terms and Conditions on behalf of yourself and, if applicable, the organization you represent.",
+          "If you do not agree to these terms, do not access or use GEEWork services.",
         ],
       },
       {
@@ -70,7 +70,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         id: "trials-billing",
         heading: "3. Free Trials, Subscriptions & Cancellation",
         paragraphs: [
-          "WorkComposer may offer free trials subject to seat, feature, or duration limits specified at signup. Paid plans renew automatically according to the selected billing cycle unless canceled prior to renewal.",
+          "GEEWork may offer free trials subject to seat, feature, or duration limits specified at signup. Paid plans renew automatically according to the selected billing cycle unless canceled prior to renewal.",
           "Fees are generally non-refundable except where required by applicable law or stated explicitly in a signed order form.",
         ],
       },
@@ -78,15 +78,15 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         id: "intellectual-property",
         heading: "4. Intellectual Property & Workspace Data",
         paragraphs: [
-          "WorkComposer retains all rights, title, and interest in the platform software, user interfaces, documentation, and trademarks. Your organization retains ownership of the workspace data, time logs, tasks, screenshots, and reports submitted to or generated within your account.",
+          "GEEWork retains all rights, title, and interest in the platform software, user interfaces, documentation, and trademarks. Your organization retains ownership of the workspace data, time logs, tasks, screenshots, and reports submitted to or generated within your account.",
         ],
       },
       {
         id: "limitation-of-liability",
         heading: "5. Availability, Disclaimers & Liability",
         paragraphs: [
-          "WorkComposer is provided on an \"as is\" and \"as available\" basis. While we strive for continuous availability and accurate synchronization between desktop agents and the cloud dashboard, uninterrupted operation is not guaranteed.",
-          "To the maximum extent permitted by law, WorkComposer is not liable for indirect, incidental, special, or consequential damages arising from use of the service.",
+          "GEEWork is provided on an \"as is\" and \"as available\" basis. While we strive for continuous availability and accurate synchronization between desktop agents and the cloud dashboard, uninterrupted operation is not guaranteed.",
+          "To the maximum extent permitted by law, GEEWork is not liable for indirect, incidental, special, or consequential damages arising from use of the service.",
         ],
       },
       {
@@ -105,7 +105,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
     title: "Privacy Policy",
     shortTitle: "Privacy Policy",
     summary:
-      "How WorkComposer collects, uses, secures, and manages personal and workspace activity data across the web app and desktop agent.",
+      "How GEEWork collects, uses, secures, and manages personal and workspace activity data across the web app and desktop agent.",
     effectiveDate: LEGAL_EFFECTIVE_DATE,
     lastUpdated: LEGAL_EFFECTIVE_DATE,
     contactEmail: LEGAL_CONTACT_EMAIL,
@@ -118,7 +118,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         id: "data-collected",
         heading: "1. Information We Collect",
         paragraphs: [
-          "Depending on workspace configuration and how you interact with WorkComposer, we may process:",
+          "Depending on workspace configuration and how you interact with GEEWork, we may process:",
         ],
         bullets: [
           "Account & profile details (name, work email, avatar, team, role, timezone).",
@@ -167,7 +167,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
     title: "Cookie Policy",
     shortTitle: "Cookie Policy",
     summary:
-      "Details on the cookies, local storage entries, and similar browser technologies used by WorkComposer to keep sessions secure and remember preferences.",
+      "Details on the cookies, local storage entries, and similar browser technologies used by GEEWork to keep sessions secure and remember preferences.",
     effectiveDate: LEGAL_EFFECTIVE_DATE,
     lastUpdated: LEGAL_EFFECTIVE_DATE,
     contactEmail: LEGAL_CONTACT_EMAIL,
@@ -176,7 +176,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         id: "what-are-cookies",
         heading: "1. What Are Cookies & Local Storage?",
         paragraphs: [
-          "Cookies are small text files stored by your browser when you visit a website. WorkComposer also uses browser local storage and secure desktop storage where needed to maintain reliable authentication and user interface preferences.",
+          "Cookies are small text files stored by your browser when you visit a website. GEEWork also uses browser local storage and secure desktop storage where needed to maintain reliable authentication and user interface preferences.",
         ],
       },
       {
@@ -192,7 +192,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         id: "managing-cookies",
         heading: "3. Managing Cookies",
         paragraphs: [
-          "Most browsers allow you to block or delete cookies via privacy settings. Please note that disabling strictly necessary authentication or CSRF cookies will prevent signing in or saving changes inside the WorkComposer dashboard.",
+          "Most browsers allow you to block or delete cookies via privacy settings. Please note that disabling strictly necessary authentication or CSRF cookies will prevent signing in or saving changes inside the GEEWork dashboard.",
         ],
       },
       {
@@ -211,7 +211,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
     title: "Agreements",
     shortTitle: "Agreements",
     summary:
-      "Overview of WorkComposer's Data Processing Addendum (DPA), Acceptable Use Policy, and customer-side monitoring compliance commitments.",
+      "Overview of GEEWork's Data Processing Addendum (DPA), Acceptable Use Policy, and customer-side monitoring compliance commitments.",
     effectiveDate: LEGAL_EFFECTIVE_DATE,
     lastUpdated: LEGAL_EFFECTIVE_DATE,
     contactEmail: LEGAL_CONTACT_EMAIL,
@@ -224,19 +224,19 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         id: "dpa-overview",
         heading: "1. Data Processing Overview (DPA)",
         paragraphs: [
-          "When an organization uses WorkComposer to process employee or contractor personal data, the organization acts as the data controller (or business) and WorkComposer acts as the data processor (or service provider) acting solely on documented instructions through workspace configuration and support requests.",
+          "When an organization uses GEEWork to process employee or contractor personal data, the organization acts as the data controller (or business) and GEEWork acts as the data processor (or service provider) acting solely on documented instructions through workspace configuration and support requests.",
         ],
         bullets: [
-          "Purpose Limitation: Personal data is processed only to deliver, secure, and support the WorkComposer platform.",
+          "Purpose Limitation: Personal data is processed only to deliver, secure, and support the GEEWork platform.",
           "Confidentiality & Access Control: Access is restricted using strict organization tenant boundaries and role-based permissions.",
-          "Breach Notification: WorkComposer will notify affected customers without undue delay after confirming a personal data breach impacting their workspace.",
+          "Breach Notification: GEEWork will notify affected customers without undue delay after confirming a personal data breach impacting their workspace.",
         ],
       },
       {
         id: "acceptable-use",
         heading: "2. Acceptable Use Policy",
         paragraphs: [
-          "Customers and end users agree not to misuse WorkComposer services. Prohibited activities include:",
+          "Customers and end users agree not to misuse GEEWork services. Prohibited activities include:",
         ],
         bullets: [
           "Installing monitoring agents on devices without proper authorization or required legal notice.",

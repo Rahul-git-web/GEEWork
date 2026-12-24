@@ -151,7 +151,7 @@ const ResetPasswordContent = () => {
             </p>
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
               {" "}
-              © 2026 WorkComposer. All rights reserved.{" "}
+              © 2026 GEEWork. All rights reserved.{" "}
             </p>
           </div>
         </div>

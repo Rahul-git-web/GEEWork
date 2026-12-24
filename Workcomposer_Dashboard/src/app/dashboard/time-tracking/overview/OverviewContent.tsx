@@ -1322,7 +1322,7 @@ export default function OverviewContent({
             </div>
             <div className="mt-4 text-xs text-gray-600 dark:text-slate-300 space-y-3 leading-relaxed">
               <p>
-                Connect WorkComposer live data directly into Power BI, Tableau, Looker, or custom reporting dashboards via our secure REST endpoints:
+                Connect GEEWork live data directly into Power BI, Tableau, Looker, or custom reporting dashboards via our secure REST endpoints:
               </p>
               <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#1E293B] font-mono text-[11px] text-gray-800 dark:text-slate-200 space-y-1 overflow-x-auto">
                 <div>GET /api/sessions/overview?startDate=...&endDate=...</div>

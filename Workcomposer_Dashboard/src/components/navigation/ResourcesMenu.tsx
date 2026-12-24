@@ -78,7 +78,7 @@ const RESOURCE_COLUMNS: MenuColumn[] = [
     },
   },
   {
-    heading: "WORKCOMPOSER",
+    heading: "GEEWORK",
     items: [
       {
         label: "Features",

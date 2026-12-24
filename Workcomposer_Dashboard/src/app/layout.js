@@ -5,9 +5,9 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import TopProgressBar from "@/components/loading/TopProgressBar";
 
 export const metadata = {
-  title: "WorkComposer — Time tracking that runs quietly in the background",
+  title: "GEEWork — Time tracking that runs quietly in the background",
   description:
-    "WorkComposer runs quietly in the background, logging focused time, app usage, and idle gaps.",
+    "GEEWork runs quietly in the background, logging focused time, app usage, and idle gaps.",
 };
 
 export default function RootLayout({ children }) {

@@ -109,7 +109,7 @@ export default function TwoFactorPage() {
             </p>
 
             <p className="text-sm text-gray-600 dark:text-gray-400">
-                Note: Ensure you have the latest WorkComposer desktop app version.
+                Note: Ensure you have the latest GEEWork desktop app version.
             </p>
 
             <div className="mt-10 rounded-2xl bg-white dark:bg-[#0F172A] shadow-sm border border-gray-200 dark:border-[#22324D] p-6">

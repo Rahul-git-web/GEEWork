@@ -428,7 +428,7 @@ export default function HomePage() {
               </h1>
 
               <p className="text-lg text-slate-400 max-w-xl leading-relaxed">
-                WorkComposer pairs an Electron desktop tracker and always-on-top
+                GEEWork pairs an Electron desktop tracker and always-on-top
                 Floating Bar with timezone-accurate team reports, optional
                 blurred screenshots, and zero-extension app &amp; web monitoring.
               </p>
@@ -484,7 +484,7 @@ export default function HomePage() {
                     <span className="w-3 h-3 rounded-full bg-amber-500/80" />
                     <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
                     <span className="ml-2 text-xs text-slate-400 font-mono">
-                      WorkComposer Desktop
+                      GEEWork Desktop
                     </span>
                   </div>
                   <span
@@ -763,7 +763,7 @@ export default function HomePage() {
               Every rule is visible. Your workspace data stays encrypted.
             </h2>
             <p className="text-slate-400 leading-relaxed">
-              WorkComposer keeps monitoring policies in plain view inside your
+              GEEWork keeps monitoring policies in plain view inside your
               workspace — backed by AES-256 hosted screenshot encryption,
               role-based 2FA, audit logs, and external S3/SFTP storage options.
             </p>
@@ -923,7 +923,7 @@ export default function HomePage() {
               Set it up in under two minutes.
             </h2>
             <p className="text-slate-400 max-w-xl mx-auto leading-relaxed">
-              Install, sign in, and WorkComposer starts logging the moment you
+              Install, sign in, and GEEWork starts logging the moment you
               press start — or automatically, if your shift schedule says
               it&apos;s time.
             </p>
@@ -963,7 +963,7 @@ export default function HomePage() {
                 workspaces.
               </p>
               <p className="text-xs text-slate-500 pt-1">
-                © 2026 WorkComposer. All rights reserved.
+                © 2026 GEEWork. All rights reserved.
               </p>
             </div>
 

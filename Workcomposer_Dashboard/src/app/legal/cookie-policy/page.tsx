@@ -5,7 +5,7 @@ import { getLegalDocument } from "../legalData";
 const doc = getLegalDocument("cookie-policy");
 
 export const metadata: Metadata = {
-  title: `${doc.title} — WorkComposer`,
+  title: `${doc.title} — GEEWork`,
   description: doc.summary,
 };
 

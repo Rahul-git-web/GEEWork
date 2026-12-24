@@ -64,7 +64,7 @@ function AcceptInviteUIContent() {
                 password: form.password,
             });
 
-            setMessage("Welcome to WorkComposer 🎉");
+            setMessage("Welcome to GEEWork 🎉");
 
             setTimeout(() => {
                 window.location.replace(
@@ -72,7 +72,7 @@ function AcceptInviteUIContent() {
                 );
             }, 1000);
 
-            setMessage("Welcome to WorkComposer🎉")
+            setMessage("Welcome to GEEWork🎉")
             setTimeout(() => {
                 window.location.replace("/dashboard/time-tracking/home");
             }, 1000)
@@ -254,7 +254,7 @@ function AcceptInviteUIContent() {
                                 </a>
                             </p>
 
-                            <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'> © 2026 WorkComposer. All rights reserved. </p>
+                            <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'> © 2026 GEEWork. All rights reserved. </p>
                         </div>
                     </div>
                 </div>

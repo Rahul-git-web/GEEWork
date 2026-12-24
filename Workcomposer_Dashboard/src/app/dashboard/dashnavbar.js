@@ -468,9 +468,9 @@ const DashNavbar = ({ sidebarOpen = false, onOpenSidebar }) => {
                 </h2>
 
                 <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">
-                  WorkComposer time tracking runs through the Desktop app. To
+                  GEEWork time tracking runs through the Desktop app. To
                   start tracking your time, download and install the
-                  WorkComposer Desktop application.
+                  GEEWork Desktop application.
                 </p>
               </div>
 

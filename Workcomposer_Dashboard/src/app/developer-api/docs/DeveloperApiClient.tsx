@@ -224,7 +224,7 @@ export default function DeveloperApiClient() {
                 </span>
               </h1>
               <p className="text-slate-400 text-base md:text-lg leading-relaxed">
-                Integrate WorkComposer projects, tasks, users, attendance,
+                Integrate GEEWork projects, tasks, users, attendance,
                 reports, and audit telemetry using organization{" "}
                 <code className="text-indigo-300 font-mono text-sm">wc_...</code>{" "}
                 API keys or scoped JWT Bearer sessions.
@@ -779,7 +779,7 @@ export default function DeveloperApiClient() {
             </Link>
           </div>
 
-          <span className="text-xs text-slate-500">© 2026 WorkComposer</span>
+          <span className="text-xs text-slate-500">© 2026 GEEWork</span>
         </div>
       </footer>
     </div>

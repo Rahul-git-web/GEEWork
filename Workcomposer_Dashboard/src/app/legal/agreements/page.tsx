@@ -6,7 +6,7 @@ import { getLegalDocument } from "../legalData";
 const doc = getLegalDocument("agreements");
 
 export const metadata: Metadata = {
-  title: `${doc.title} — WorkComposer`,
+  title: `${doc.title} — GEEWork`,
   description: doc.summary,
 };
 

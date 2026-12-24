@@ -10,7 +10,7 @@ const DesktopClient = dynamic(
         loading: () => (
             <WorkComposerLoader
                 variant="fullscreen"
-                label="Loading WorkComposer Desktop..."
+                label="Loading GEEWork Desktop..."
                 subLabel="Initializing your workspace"
             />
         ),

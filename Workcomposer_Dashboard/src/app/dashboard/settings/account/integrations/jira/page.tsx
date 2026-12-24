@@ -218,7 +218,7 @@ export default function JiraPage() {
                                 Project Sync
                             </h2>
                             <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-                                Import Jira projects and keep tasks synchronized with WorkComposer.
+                                Import Jira projects and keep tasks synchronized with GEEWork.
                             </p>
 
                             <button
@@ -278,7 +278,7 @@ export default function JiraPage() {
                         <Feature
                             icon={<SiJira className="h-5 w-5 text-gray-700 dark:text-gray-300" />}
                             title="Import Tasks"
-                            desc="Import Jira issues and work with them inside WorkComposer."
+                            desc="Import Jira issues and work with them inside GEEWork."
                         />
 
                         <Feature
@@ -290,7 +290,7 @@ export default function JiraPage() {
                         <Feature
                             icon={<ArrowLeft className="h-5 w-5 rotate-180 text-gray-700 dark:text-gray-300" />}
                             title="Sync Projects"
-                            desc="Keep your Jira projects synchronized with WorkComposer."
+                            desc="Keep your Jira projects synchronized with GEEWork."
                         />
                     </div>
                 </div>

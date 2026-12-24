@@ -85,19 +85,19 @@ export const DOCS_SECTIONS: DocSection[] = [
       {
         id: "how-it-works",
         heading: "How It Works — Four-Layer Platform Architecture",
-        body: "WorkComposer separates lightweight desktop telemetry capture from real-time web analytics and multi-tenant data enforcement so tracking uses <1% CPU at idle while dashboards stay responsive.",
+        body: "GEEWork separates lightweight desktop telemetry capture from real-time web analytics and multi-tenant data enforcement so tracking uses <1% CPU at idle while dashboards stay responsive.",
       },
     ],
     table: {
       headers: ["Component", "Stack & Key Modules", "Primary Responsibilities"],
       rows: [
         [
-          "Workcomposer Dashboard",
+          "GEEWork Dashboard",
           "Next.js 16 (App Router) · React 19 · Tailwind CSS v4",
           "Web analytics portal (/dashboard/*), role-scoped reports, settings console, plus embedded Desktop views (/desktop, /tracking-bar, /idle).",
         ],
         [
-          "WorkComposer Desktop",
+          "GEEWork Desktop",
           "Electron 42.3 · electron-store · uiohook-napi · active-win · screenshot-desktop · sharp",
           "System-tray timer agent, global input activity counting, always-on-top 410×42 Floating Bar, shift scheduler, and offline retry queues.",
         ],
@@ -107,7 +107,7 @@ export const DOCS_SECTIONS: DocSection[] = [
           "Extracts active browser tab domains without browser extensions and provides opt-in Windows device location coordinates.",
         ],
         [
-          "WorkComposer Backend",
+          "GEEWork Backend",
           "Express 5 · Socket.io 4.8 · PostgreSQL (Prisma 6.19) & MongoDB (Mongoose 9)",
           "Multi-tenant RBAC & CSRF middleware, /api/* & /api/v1/* endpoints, overlap/zoned-day reporting, Cloudinary/Stripe/email services, and Socket.io rooms.",
         ],
@@ -161,7 +161,7 @@ export const DOCS_SECTIONS: DocSection[] = [
       {
         id: "idle-tracking",
         heading: "Idle Time Detection & Allow Work Away From Computer",
-        body: "Using `uiohook-napi` mouse and keyboard activity hooks (event timing only, never keystroke content), WorkComposer Desktop checks inactivity against `inactivityMinutes` (configurable from 1 to 60 minutes under `pauseTrackingWhenInactive`).",
+        body: "Using `uiohook-napi` mouse and keyboard activity hooks (event timing only, never keystroke content), GEEWork Desktop checks inactivity against `inactivityMinutes` (configurable from 1 to 60 minutes under `pauseTrackingWhenInactive`).",
         bullets: [
           "When `pauseTrackingWhenInactive` is enabled and idle exceeds the threshold, `/idle` opens showing exact idle duration so the employee can keep or discard the idle interval.",
           "Enabling `allowWorkAwayFromComputer` permits authorized offline/meeting time to remain counted without automatically pausing sessions.",
@@ -170,7 +170,7 @@ export const DOCS_SECTIONS: DocSection[] = [
       {
         id: "offline-tracking",
         heading: "Shift Schedules & Durable Offline Queues",
-        body: "WorkComposer Desktop enforces daytime and overnight shifts (evaluated in the shift's IANA timezone across DST transitions) and protects telemetry during disconnects using two dedicated persistent queues under `app.getPath(\"userData\")`:",
+        body: "GEEWork Desktop enforces daytime and overnight shifts (evaluated in the shift's IANA timezone across DST transitions) and protects telemetry during disconnects using two dedicated persistent queues under `app.getPath(\"userData\")`:",
         code: `# Durable Telemetry Queue (durableTelemetryQueue.js)\n- Partitioned per user slug: u_<userId>\n- Max queue size: 500 records / user with idempotency keys\n- Retry backoff: 5s base -> 2m cap (up to 10 retries before quarantine)\n\n# Offline Screenshot Queue (offlineScreenshotQueue.js)\n- Encrypted/archived local safe-retain buffer with free disk-space checks\n- Baseline capacity: 50 captures / 24h retention (30s -> 10m backoff, 5 retries)\n- Rescue & Dead-Letter safety partitions prevent data loss on flaky Wi-Fi`,
       },
     ],
@@ -315,7 +315,7 @@ export const DOCS_SECTIONS: DocSection[] = [
     subsections: [
       {
         heading: "Native Foreground App & Browser URL Detection",
-        body: "WorkComposer avoids brittle browser plugins by combining `active-win` with compiled .NET 8 native readers bundled in `extraResources`:",
+        body: "GEEWork avoids brittle browser plugins by combining `active-win` with compiled .NET 8 native readers bundled in `extraResources`:",
         bullets: [
           "Windows: `BrowserUrlReader.exe` uses Microsoft `Interop.UIAutomationClient` to inspect only the active browser address bar domain when a supported browser window has focus.",
           "macOS: `MacBrowserReader` extracts the foreground browser tab URL cleanly when Accessibility permission is granted.",
@@ -386,7 +386,7 @@ export const DOCS_SECTIONS: DocSection[] = [
       },
       {
         heading: "Desktop Task Timers & External Sync",
-        body: "Employees running WorkComposer Desktop can click `Start` / `Done` directly on assigned task rows to attribute tracked session minutes to that project and task. Managers analyze logged project/task hours in Time Tracking → Project Tracking and synchronize external issues via Jira & Asana integrations.",
+        body: "Employees running GEEWork Desktop can click `Start` / `Done` directly on assigned task rows to attribute tracked session minutes to that project and task. Managers analyze logged project/task hours in Time Tracking → Project Tracking and synchronize external issues via Jira & Asana integrations.",
       },
     ],
   },
@@ -480,7 +480,7 @@ export const DOCS_SECTIONS: DocSection[] = [
     subsections: [
       {
         heading: "Employee Privacy & Zero Hidden Monitoring",
-        body: "WorkComposer keeps all tracking rules visible inside the workspace rather than buried in hidden config files. Every employee can see whether screenshot capture, blurring, inactivity pause, or location telemetry is active.",
+        body: "GEEWork keeps all tracking rules visible inside the workspace rather than buried in hidden config files. Every employee can see whether screenshot capture, blurring, inactivity pause, or location telemetry is active.",
         bullets: [
           "No keystroke content, clipboard, or password capture — only 1-minute activity counters (`uiohook-napi`).",
           "Location tracking is opt-in and off by default per organization.",
@@ -493,15 +493,15 @@ export const DOCS_SECTIONS: DocSection[] = [
       },
       {
         heading: "What happens if Wi-Fi disconnects or my token expires mid-shift?",
-        body: "WorkComposer Desktop refreshes JWT access tokens cleanly in the background and persists pending heartbeats/screenshots in `durableTelemetryQueue` and `offlineScreenshotQueue` under `app.getPath(\"userData\")`. Once connectivity resumes, queued events flush automatically in chronological order.",
+        body: "GEEWork Desktop refreshes JWT access tokens cleanly in the background and persists pending heartbeats/screenshots in `durableTelemetryQueue` and `offlineScreenshotQueue` under `app.getPath(\"userData\")`. Once connectivity resumes, queued events flush automatically in chronological order.",
       },
       {
         heading: "Troubleshooting: Browser URLs, Tray Launch, & macOS Permissions",
         body: "Use this checklist if telemetry looks incomplete on a workstation:",
         steps: [
           "Windows URLs missing: Confirm `BrowserUrlReader.exe` exists in the Electron app `resources/` folder and the browser window has foreground focus.",
-          "macOS URLs missing: Open macOS System Settings → Privacy & Security → Accessibility and enable WorkComposer so `MacBrowserReader` can read the active browser tab.",
-          "Desktop app won't open a second window: WorkComposer enforces a single background instance (`requestSingleInstanceLock`); check the Windows system tray icon to restore the active window.",
+          "macOS URLs missing: Open macOS System Settings → Privacy & Security → Accessibility and enable GEEWork so `MacBrowserReader` can read the active browser tab.",
+          "Desktop app won't open a second window: GEEWork enforces a single background instance (`requestSingleInstanceLock`); check the Windows system tray icon to restore the active window.",
         ],
       },
     ],

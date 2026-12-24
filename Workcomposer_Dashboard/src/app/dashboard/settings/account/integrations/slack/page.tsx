@@ -385,7 +385,7 @@ export default function SlackIntegrationPage() {
                                     Default Notification Channel
                                 </h2>
                                 <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-                                    Choose the Slack channel where WorkComposer should post work
+                                    Choose the Slack channel where GEEWork should post work
                                     summaries and approval updates.
                                 </p>
 
@@ -434,7 +434,7 @@ export default function SlackIntegrationPage() {
                             </h3>
 
                             <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-                                Choose which WorkComposer events should be sent to Slack.
+                                Choose which GEEWork events should be sent to Slack.
                             </p>
 
                             <div className="space-y-3">

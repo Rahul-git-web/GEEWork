@@ -5,9 +5,9 @@ import LegalPageShell from "./LegalPageShell";
 import { LEGAL_DOCUMENTS, LEGAL_EFFECTIVE_DATE } from "./legalData";
 
 export const metadata: Metadata = {
-  title: "Legal Center — WorkComposer",
+  title: "Legal Center — GEEWork",
   description:
-    "Official WorkComposer legal documents including Terms and Conditions, Privacy Policy, Cookie Policy, and Data Processing & Acceptable Use Agreements.",
+    "Official GEEWork legal documents including Terms and Conditions, Privacy Policy, Cookie Policy, and Data Processing & Acceptable Use Agreements.",
 };
 
 export default function LegalIndexPage() {
@@ -15,7 +15,7 @@ export default function LegalIndexPage() {
     <LegalPageShell
       activeSlug="index"
       title="Legal Center"
-      subtitle="Review the policies, terms, cookie disclosures, and workspace agreements that govern the WorkComposer platform."
+      subtitle="Review the policies, terms, cookie disclosures, and workspace agreements that govern the GEEWork platform."
       lastUpdated={LEGAL_EFFECTIVE_DATE}
     >
       <div className="grid sm:grid-cols-2 gap-5">
