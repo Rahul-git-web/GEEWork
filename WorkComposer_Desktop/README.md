@@ -1,6 +1,6 @@
-# WorkComposer Desktop
+# GEEWork Desktop
 
-The **Electron 42** cross-platform desktop client and background workforce telemetry agent for **WorkComposer** (`WorkComposer Desktop/`).
+The **Electron 42** cross-platform desktop client and background workforce telemetry agent for **GEEWork** (`WorkComposer Desktop/`).
 
 > Root repository guide: see [../README.md](../README.md) · Native helpers guide: see [../BrowserUrlReader/README.md](../BrowserUrlReader/README.md)
 
@@ -10,7 +10,7 @@ The **Electron 42** cross-platform desktop client and background workforce telem
 
 - **Main Process & Preload Bridge (`electron/main.js`, `electron/preload.js`)**
   - Manages system-tray lifecycle, single-instance locking, desktop authentication tokens, active Work/Break tracking state, and IPC (`window.electronAPI`).
-  - Opens embedded Next.js UI routes hosted by **Workcomposer Dashboard**:
+  - Opens embedded Next.js UI routes hosted by **GEEWork Dashboard**:
     - `/desktop` — Main desktop shell & task/project switcher
     - `/idle` — Interactive idle-timeout prompt
     - `/tracking-bar` — Compact always-on-top floating timer bar (`410x42`) with Work/Break status control and stop-tracking action
@@ -91,7 +91,7 @@ To rebuild these helpers from source, see [../BrowserUrlReader/README.md](../Bro
 
 ## Development & Packaging Commands
 
-Run inside `WorkComposer Desktop/` after starting **WorkComposer Backend** (`:5000`) and **Workcomposer Dashboard** (`:3000`):
+Run inside `WorkComposer Desktop/` after starting **GEEWork Backend** (`:5000`) and **GEEWork Dashboard** (`:3000`):
 
 ```bash
 # Install dependencies (runs postinstall: electron-builder install-app-deps)

@@ -1,1 +1,1 @@
-console.info("WorkComposer Desktop Running");
+console.info("GEEWork Desktop Running");

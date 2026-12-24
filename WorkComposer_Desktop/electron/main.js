@@ -111,7 +111,7 @@ try {
   if (app.isPackaged) {
     dialog.showErrorBox(
       "Configuration Error",
-      `WorkComposer failed to resolve service endpoints:\n\n${err.message}`,
+      `GEEWork failed to resolve service endpoints:\n\n${err.message}`,
     );
     app.quit();
   }
@@ -987,9 +987,9 @@ async function promptMandatoryUpdateInstall() {
     const { response } = await dialog.showMessageBox(parentWin, {
       type: "warning",
       title: "Required Update",
-      message: `WorkComposer ${versionLabel} is required to continue.`,
+      message: `GEEWork ${versionLabel} is required to continue.`,
       detail:
-        "Your administrator requires updating WorkComposer before continuing. Click below to restart and install now.",
+        "Your administrator requires updating GEEWork before continuing. Click below to restart and install now.",
       buttons: ["Restart & Install Update"],
       defaultId: 0,
       cancelId: -1,
@@ -1076,7 +1076,7 @@ function initAutoUpdater() {
       const { response } = await dialog.showMessageBox(parentWin, {
         type: "info",
         title: "Update Available",
-        message: `WorkComposer v${availableVersion || "new"} is available.`,
+        message: `GEEWork v${availableVersion || "new"} is available.`,
         detail: `Current version: ${app.getVersion()}. Would you like to download it now?`,
         buttons: ["Download Update", "Later"],
         defaultId: 0,
@@ -1108,7 +1108,7 @@ function initAutoUpdater() {
       await dialog.showMessageBox(parentWin, {
         type: "info",
         title: "Check For Updates",
-        message: "WorkComposer is up to date",
+        message: "GEEWork is up to date",
         detail: `Current version: ${app.getVersion()}`,
         buttons: ["OK"],
       });
@@ -1149,8 +1149,8 @@ function initAutoUpdater() {
       const { response } = await dialog.showMessageBox(parentWin, {
         type: "info",
         title: "Update Ready",
-        message: `WorkComposer v${availableVersion || "new"} has been downloaded.`,
-        detail: "Restart WorkComposer now to apply the update?",
+        message: `GEEWork v${availableVersion || "new"} has been downloaded.`,
+        detail: "Restart GEEWork now to apply the update?",
         buttons: ["Restart & Install", "Later"],
         defaultId: 0,
         cancelId: 1,
@@ -2266,7 +2266,7 @@ ipcMain.on("show-system-notification", (_, data) => {
   }
 
   const notification = new Notification({
-    title: data?.title || "WorkComposer",
+    title: data?.title || "GEEWork",
     body: data?.body || "",
   });
 
@@ -3343,12 +3343,12 @@ function createAppMenu() {
       label: "Help",
       submenu: [
         {
-          label: "About WorkComposer",
+          label: "About GEEWork",
           click() {
             dialog.showMessageBox(mainWindow, {
               type: "info",
-              title: "About WorkComposer",
-              message: "WorkComposer Desktop",
+              title: "About GEEWork",
+              message: "GEEWork Desktop",
               detail:
                 `Version ${app.getVersion()}\n\n` +
                 `Electron ${process.versions.electron}\n` +
@@ -3367,7 +3367,7 @@ function createAppMenu() {
             dialog.showMessageBox(mainWindow, {
               type: "info",
               title: "Connection Diagnostics",
-              message: "WorkComposer Desktop",
+              message: "GEEWork Desktop",
               detail:
                 `API Server: ${info.api ? "✓ Connected" : "✗ Offline"}\n\n` +
                 `Socket: ${info.socket ? "✓ Connected" : "✗ Disconnected"}\n\n` +
@@ -3388,7 +3388,7 @@ function createAppMenu() {
                 title: "Clear Cache and Restart",
                 message: "Clear application cache?",
                 detail:
-                  "WorkComposer will clear its cached data and restart. Your account and server data will not be deleted.",
+                  "GEEWork will clear its cached data and restart. Your account and server data will not be deleted.",
                 buttons: ["Cancel", "Clear & Restart"],
                 defaultId: 1,
                 cancelId: 0,
@@ -3423,9 +3423,9 @@ function createAppMenu() {
             const result = await dialog.showMessageBox(mainWindow, {
               type: "warning",
               title: "Reset Local Database",
-              message: "Reset local WorkComposer data?",
+              message: "Reset local GEEWork data?",
               detail:
-                "This will remove locally stored WorkComposer data, including the saved login session. Your data already synchronized with the server will not be deleted.",
+                "This will remove locally stored GEEWork data, including the saved login session. Your data already synchronized with the server will not be deleted.",
               buttons: ["Cancel", "Reset"],
               defaultId: 0,
               cancelId: 0,
@@ -3442,7 +3442,7 @@ function createAppMenu() {
                 type: "info",
                 title: "Reset Complete",
                 message: "Local data has been reset.",
-                detail: "WorkComposer will restart now.",
+                detail: "GEEWork will restart now.",
                 buttons: ["OK"],
               });
 
@@ -3918,11 +3918,11 @@ app.whenReady().then(async () => {
 
   tray = new Tray(path.join(__dirname, "../assets/workcomposer-tray.png"));
 
-  tray.setToolTip("WorkComposer");
+  tray.setToolTip("GEEWork");
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: "Show WorkComposer",
+      label: "Show GEEWork",
       click: () => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.show();
