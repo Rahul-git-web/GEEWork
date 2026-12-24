@@ -1,10 +1,12 @@
 <div align="center">
 
-<img src="WorkComposer_Desktop/assets/workcomposer.png" alt="WorkComposer Logo" width="84" />
+<img src="Workcomposer_Dashboard/public/icons/geework-mark.svg" alt="GEEWork Logo" width="84" />
 
-# WorkComposer
+# GEEWork
 
 **Full-Stack Workforce Time Tracking, Productivity Analytics & Desktop Telemetry Platform**
+
+> Formerly **WorkComposer** — user-facing branding, icons, emails, and UI copy have been updated to **GEEWork**. Internal infrastructure identifiers (appId, deep links, DB names, storage keys, API URLs, and PM2 names) remain intentionally preserved for backward compatibility (see [Rebrand Boundary: Updated vs. Preserved Identifiers](#rebrand-boundary-updated-vs-preserved-identifiers)).
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.2-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
@@ -17,7 +19,7 @@
 [![Electron](https://img.shields.io/badge/Electron-42.3-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 
-WorkComposer combines a **Node.js / Express 5 + Socket.io API backend** backed by **PostgreSQL (Prisma 6.19)**, a **Next.js 16 web, documentation & desktop-embedded dashboard**, an **Electron 42 desktop tracking application**, and **.NET 8 native helpers** for Windows and macOS active-browser URL detection and Windows geolocation reading.
+GEEWork combines a **Node.js / Express 5 + Socket.io API backend** backed by **PostgreSQL (Prisma 6.19)**, a **Next.js 16 web, documentation & desktop-embedded dashboard**, an **Electron 42 desktop tracking application**, and **.NET 8 native helpers** for Windows and macOS active-browser URL detection and Windows geolocation reading.
 
 </div>
 
@@ -31,14 +33,15 @@ WorkComposer combines a **Node.js / Express 5 + Socket.io API backend** backed b
 4. [Core Capabilities](#core-capabilities)
 5. [Desktop Releases](#desktop-releases)
 6. [Recent Platform Updates](#recent-platform-updates)
-7. [Repository Structure](#repository-structure)
-8. [Tech Stack](#tech-stack)
-9. [Prerequisites](#prerequisites)
-10. [Environment Variables](#environment-variables)
-11. [Local Development Setup](#local-development-setup)
-12. [Available Scripts & Production Builds](#available-scripts--production-builds)
-13. [Deployment](#deployment)
-14. [Key Architectural Highlights](#key-architectural-highlights)
+7. [Rebrand Boundary: Updated vs. Preserved Identifiers](#rebrand-boundary-updated-vs-preserved-identifiers)
+8. [Repository Structure](#repository-structure)
+9. [Tech Stack](#tech-stack)
+10. [Prerequisites](#prerequisites)
+11. [Environment Variables](#environment-variables)
+12. [Local Development Setup](#local-development-setup)
+13. [Available Scripts & Production Builds](#available-scripts--production-builds)
+14. [Deployment](#deployment)
+15. [Key Architectural Highlights](#key-architectural-highlights)
 
 ---
 
@@ -169,15 +172,29 @@ flowchart LR
 
 ## Recent Platform Updates
 
-- **Frontend (`Workcomposer_Dashboard/`):**
-  - **Public Landing, Docs & API Portal:** Redesigned the landing page ([src/app/page.js](./Workcomposer_Dashboard/src/app/page.js)) with real product context, removed the pricing section and placeholder stats, added a multi-column footer and loading shimmer, prevented unauthenticated `401` redirects on public routes, and fixed responsive overflow and header wrapping across `/`, `/docs`, and `/developer-api/docs`.
-  - **Settings Module Parity & Email Reports Fix:** Eliminated horizontal overflow and right-edge control clipping in Email Reports and standardized responsive containers, grid wrapping, and spacing across 13 Settings pages and shared tracking row/header components.
-  - **Team Report & Socket.IO Resilience:** Added explicit error/retry states on `/sessions/overview`, calendar month/week/year stepping in `DateControls.tsx`, range-aware row analytics in `OverviewContent.tsx`, and Socket.IO connection timeout backoff with throttled retry logging (`src/socket/socket.ts`).
-- **Backend (`WorkComposer_Backend/`):**
-  - **Auth Verification Hardening:** Hardened `resendVerification` input validation and Brevo email error logging in `src/controllers/auth.controller.js`.
-  - **Reporting & Timezone Accuracy:** Updated Team Report overview (`src/controllers/session.controller.js` `getOverviewData`) and activity timeline (`src/controllers/activity.controller.js` `getActivityTimeline`) queries for multi-day and timezone-safe boundary handling, separated org and user timezones, and avoided startup crashes when `STRIPE_SECRET_KEY` is omitted.
-- **Repository & Deployment (`scripts/`):**
-  - Renamed top-level component directories to underscores (`WorkComposer_Backend`, `Workcomposer_Dashboard`, `WorkComposer_Desktop`) and aligned `scripts/deploy.sh` / `scripts/deploy.ps1` with server git-pull deployments from `origin/main`.
+- **GEEWork Rebrand (Phases 1–3 — `de7f4ba`, `e3e4858`, `6bc7d11`):**
+  - **Brand Assets & Icons:** Added standalone GEEWork mark at `Workcomposer_Dashboard/public/icons/geework-mark.svg`, synced web icons (`src/app/icon.svg`, `src/app/apple-icon.png`, multi-size `src/app/favicon.ico`), and replaced Desktop icon binaries in place (`assets/workcomposer.ico`, `workcomposer.png`, `workcomposer-tray.png`).
+  - **Web Dashboard (`Workcomposer_Dashboard/`):** Updated `WorkComposerLogo.tsx` (GEEWork mark + wordmark, preserving export compatibility), added animated `GeeWorkLoader.tsx` (`prefers-reduced-motion` safe) and delegated `WorkComposerLoader.tsx` to it, updated `layout.js` metadata, and refreshed visible copy across landing, auth, docs, developer API, legal, dashboard, and integration views.
+  - **Backend (`WorkComposer_Backend/`):** Updated all 13 email templates under `src/templates/`, sender display name (`"GEEWork"` in `src/utils/sendEmail.js`), verification/invite/app-update email subjects, Slack messages, and Stripe plan display names (`GEEWork Standard`, `GEEWork Premium`).
+  - **Desktop (`WorkComposer_Desktop/`):** Updated visible strings in `electron/main.js` (dialogs, About, notification fallback, tray tooltip/menu), `renderer/index.html`, `renderer/app.js`, and `README.md`.
+- **Loader Centering Fix (`3814abe`):**
+  - Switched `GeeWorkLoader` `variant="inline"` from `inline-flex` to `flex w-full` (`src/components/common/GeeWorkLoader.tsx`) so inline logo loaders stay centered across block containers (Overview, User Manager, Recently Deleted Tasks, Home cards).
+- **Modernized Landing Page (`553fdd5`):**
+  - Removed the `280ms` hero skeleton overlay for instant first paint, added a glass scrolled header with a bottom scroll-progress hairline, coupled `ResourcesMenu` to `--gw-header-h` (`5rem`), added `aria-expanded` / `Escape` handling to the mobile menu, and added `scroll-mt-24` anchor offsets.
+  - Added scoped `.gw-reveal` / `.gw-reveal.is-visible` scroll-reveal (SSR-safe via `.gw-reveal-ready`), `content-visibility: auto` deferral on below-the-fold sections, pointer-spotlight / subtle tilt cards (`.gw-spotlight-card` via `--gw-mx` / `--gw-my`), and scroll-linked parallax (`--gw-parallax`) — all gated behind `prefers-reduced-motion: reduce` and `(hover: hover) and (pointer: fine)` where applicable.
+- **Earlier Platform Updates:**
+  - Notification multi-select, bulk/single delete, and back button (`6404722`); compact Screenshots toolbar/card & lowercase `bamboohr.png` fix (`442562f`); public `/docs` & `/developer-api/docs` portals; Settings responsive parity; and PostgreSQL/timezone reporting hardening.
+
+---
+
+## Rebrand Boundary: Updated vs. Preserved Identifiers
+
+Until a planned infrastructure migration introduces dual-support transitions, internal runtime identifiers intentionally keep their existing names:
+
+| Status | Scope |
+| --- | --- |
+| **Updated to GEEWork** | Standalone SVG mark (`public/icons/geework-mark.svg`), web favicon / app icons, Desktop icon file *contents*, `WorkComposerLogo` / `GeeWorkLoader` visuals, landing/auth/docs/legal/dashboard copy, backend email templates, sender display name, subjects, Slack/Stripe display names, Desktop dialogs/tray/renderer copy. |
+| **Intentionally Preserved** | Electron `package.json` (`name`, `build.appId: "com.workcomposer.desktop"`, `build.productName`, `build.protocols`, `build.publish`), `workcomposer://` deep-link protocol & OAuth callbacks, Desktop `safeRetainArchive.js` magic bytes (`WCAR`), PostgreSQL DB names & Prisma `ProjectProvider` enum (`workcomposer`), Cloudinary folder prefixes (`workcomposer/avatars/`, `workcomposer/screenshots`), Stripe metadata key (`workcomposerPlan`), browser `localStorage` keys (`workcomposer_theme`, `workcomposer_desktop_theme`, `workcomposer_timer_theme`, `workcomposer_home_tab`, `workcomposer_access_token`), `workcomposer-theme-init` script ID, `*.workcomposer.com` API/email domains, `EMAIL_FROM` address, GitHub repo/release URLs, PM2 process names (`workcomposer-backend`, `workcomposer-dashboard`), and top-level directory names. |
 
 ---
 
@@ -414,6 +431,23 @@ scripts/deploy.sh [git-ref]
 2. Runs lockfile-aware `npm ci` inside `WorkComposer_Backend/` (requires `.env`), followed by `npx prisma generate` and `npx prisma migrate deploy`.
 3. Runs lockfile-aware `npm ci` and `npm run build` inside `Workcomposer_Dashboard/` (requires `.env.production.local`).
 4. Restarts both PM2 services (`workcomposer-backend`, `workcomposer-dashboard`) with `--update-env` and validates HTTP responses via Apache on `/`, `/api/auth/me`, and `/socket.io/?EIO=4&transport=polling`.
+
+### Manual Pull & Restart on `server56`
+
+```bash
+cd /home/workcomposer/wc_project
+git pull origin main
+
+# Rebuild Web Dashboard
+cd /home/workcomposer/wc_project/Workcomposer_Dashboard
+npm run build
+
+# Restart PM2 services (names preserved until infrastructure migration)
+pm2 restart workcomposer-backend workcomposer-dashboard --update-env
+pm2 status
+```
+
+*(If `package-lock.json` or Prisma schema changed, also run `npm ci` and `npx prisma generate && npx prisma migrate deploy` inside `WorkComposer_Backend/` before restarting PM2.)*
 
 ---
 
