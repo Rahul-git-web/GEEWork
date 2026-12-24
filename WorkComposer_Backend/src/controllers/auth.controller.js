@@ -369,7 +369,7 @@ async function triggerTwoFactorChallenge(user) {
     otp,
   });
 
-  await sendEmail(user.email, "Your WorkComposer verification code", html);
+  await sendEmail(user.email, "Your GEEWork verification code", html);
 
   return true;
 }

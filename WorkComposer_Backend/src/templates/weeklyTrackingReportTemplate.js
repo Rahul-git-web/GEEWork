@@ -327,7 +327,7 @@ View Full Report
     margin:0;
   "
 >
-This email was generated automatically by WorkComposer.
+This email was generated automatically by GEEWork.
 </p>
 
 </td>

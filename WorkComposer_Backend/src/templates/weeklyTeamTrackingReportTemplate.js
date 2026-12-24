@@ -125,7 +125,7 @@ export const weeklyTeamTrackingReportTemplate = ({
                 letter-spacing:-0.5px;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -461,7 +461,7 @@ export const weeklyTeamTrackingReportTemplate = ({
                 font-weight:600;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -483,7 +483,7 @@ export const weeklyTeamTrackingReportTemplate = ({
                 font-size:11px;
               "
             >
-              © 2026 WorkComposer.
+              © 2026 GEEWork.
               All rights reserved.
             </div>
 

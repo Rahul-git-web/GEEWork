@@ -119,7 +119,7 @@ const twoFactorTemplate = ({ firstName, otp }) => {
                 letter-spacing:-0.5px;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -210,7 +210,7 @@ const twoFactorTemplate = ({ firstName, otp }) => {
                 ${safeFirstName}
               </strong>,
               use the verification code below to complete
-              your WorkComposer sign-in.
+              your GEEWork sign-in.
             </p>
 
 
@@ -362,7 +362,7 @@ const twoFactorTemplate = ({ firstName, otp }) => {
                       line-height:1.6;
                     "
                   >
-                    WorkComposer will never ask you to
+                    GEEWork will never ask you to
                     share this verification code with
                     another person.
                   </div>
@@ -426,7 +426,7 @@ const twoFactorTemplate = ({ firstName, otp }) => {
                 font-weight:600;
               "
             >
-              WorkComposer Security
+              GEEWork Security
             </div>
 
             <div
@@ -437,7 +437,7 @@ const twoFactorTemplate = ({ firstName, otp }) => {
                 line-height:1.5;
               "
             >
-              Keeping your WorkComposer account secure.
+              Keeping your GEEWork account secure.
             </div>
 
             <div
@@ -447,7 +447,7 @@ const twoFactorTemplate = ({ firstName, otp }) => {
                 font-size:11px;
               "
             >
-              © 2026 WorkComposer.
+              © 2026 GEEWork.
               All rights reserved.
             </div>
 

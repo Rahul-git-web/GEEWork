@@ -1,6 +1,6 @@
 export const STRIPE_PLANS = {
     standard: {
-        name: "WorkComposer Standard",
+        name: "GEEWork Standard",
         description:
             "Everything you need to manage your team and projects.",
 
@@ -22,7 +22,7 @@ export const STRIPE_PLANS = {
     },
 
     premium: {
-        name: "WorkComposer Premium",
+        name: "GEEWork Premium",
         description:
             "Advanced productivity insights and automation.",
 

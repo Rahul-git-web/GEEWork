@@ -314,7 +314,7 @@ export const buildWeeklySummaryMessage = ({
       elements: [
         {
           type: "mrkdwn",
-          text: "Generated automatically by WorkComposer",
+          text: "Generated automatically by GEEWork",
         },
       ],
     },

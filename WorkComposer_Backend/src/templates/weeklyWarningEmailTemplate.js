@@ -124,7 +124,7 @@ const weeklyWarningEmailTemplate = ({
                 letter-spacing:-0.5px;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -477,7 +477,7 @@ const weeklyWarningEmailTemplate = ({
                 "
               >
                 This is an automated weekly work-time notification
-                from WorkComposer.
+                from GEEWork.
               </p>
 
             </div>
@@ -509,7 +509,7 @@ const weeklyWarningEmailTemplate = ({
                 font-weight:600;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -531,7 +531,7 @@ const weeklyWarningEmailTemplate = ({
                 font-size:11px;
               "
             >
-              © 2026 WorkComposer.
+              © 2026 GEEWork.
               All rights reserved.
             </div>
 

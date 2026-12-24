@@ -342,7 +342,7 @@ export const inviteUser = async (req, res) => {
       // -----------------------------
       // 12. Send email
       // -----------------------------
-      await sendEmail(normalizedEmail, "You're invited to WorkComposer", html);
+      await sendEmail(normalizedEmail, "You're invited to GEEWork", html);
     } catch (emailError) {
       // Email failed → remove the invitation
       await Invite.findByIdAndDelete(invite._id);
@@ -1070,7 +1070,7 @@ export const resendInvite = async (req, res) => {
         team: teamDoc.name,
       });
 
-      await sendEmail(invite.email, "You're invited to WorkComposer", html);
+      await sendEmail(invite.email, "You're invited to GEEWork", html);
     } catch (emailError) {
       // Restore previous working invitation
       invite.token = oldToken;
@@ -1601,7 +1601,7 @@ export const bulkInvitesUsers = async (req, res) => {
           // -----------------------------
           // Send invitation email
           // -----------------------------
-          await sendEmail(email, "You're invited to WorkComposer", html);
+          await sendEmail(email, "You're invited to GEEWork", html);
 
           success.push(email);
         } catch (emailError) {

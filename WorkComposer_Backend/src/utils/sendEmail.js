@@ -44,7 +44,7 @@ export function buildBrevoEmailPayload(to, subject, html, options = {}) {
 
   const payload = {
     sender: {
-      name: "WorkComposer",
+      name: "GEEWork",
       email: cleanSenderEmail,
     },
     to: [

@@ -12,7 +12,7 @@ const inviteEmailTemplate = ({ inviteLink, organization, role, team }) => {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>You're invited to WorkComposer</title>
+  <title>You're invited to GEEWork</title>
 </head>
 
 <body style="
@@ -82,7 +82,7 @@ const inviteEmailTemplate = ({ inviteLink, organization, role, team }) => {
                 font-weight:700;
                 letter-spacing:-0.5px;
               ">
-                WorkComposer
+                GEEWork
               </div>
 
               <div style="
@@ -145,7 +145,7 @@ const inviteEmailTemplate = ({ inviteLink, organization, role, team }) => {
                 <strong style="color:#374151;">
                   ${safeOrganization}
                 </strong>
-                on WorkComposer.
+                on GEEWork.
               </p>
 
               <!-- Invitation Details Card -->
@@ -456,7 +456,7 @@ const inviteEmailTemplate = ({ inviteLink, organization, role, team }) => {
                 font-size:13px;
                 font-weight:600;
               ">
-                WorkComposer
+                GEEWork
               </div>
 
               <div style="
@@ -473,7 +473,7 @@ const inviteEmailTemplate = ({ inviteLink, organization, role, team }) => {
                 color:#9ca3af;
                 font-size:11px;
               ">
-                © 2026 WorkComposer. All rights reserved.
+                © 2026 GEEWork. All rights reserved.
               </div>
 
             </td>

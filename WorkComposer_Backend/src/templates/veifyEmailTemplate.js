@@ -122,7 +122,7 @@ const verifyEmailTemplate = ({
                 letter-spacing:-0.5px;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -212,7 +212,7 @@ const verifyEmailTemplate = ({
               <strong style="color:#374151;">
                 ${safeFirstName}
               </strong>,
-              thanks for creating your WorkComposer account.
+              thanks for creating your GEEWork account.
               Please verify your email address to continue.
             </p>
 
@@ -285,7 +285,7 @@ const verifyEmailTemplate = ({
                     "
                   >
                     Click the button below to activate
-                    your WorkComposer account.
+                    your GEEWork account.
                   </div>
 
 
@@ -434,7 +434,7 @@ const verifyEmailTemplate = ({
                   line-height:1.6;
                 "
               >
-                If you didn't create a WorkComposer account,
+                If you didn't create a GEEWork account,
                 you can safely ignore this email.
               </p>
 
@@ -467,7 +467,7 @@ const verifyEmailTemplate = ({
                 font-weight:600;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -489,7 +489,7 @@ const verifyEmailTemplate = ({
                 font-size:11px;
               "
             >
-              © 2026 WorkComposer.
+              © 2026 GEEWork.
               All rights reserved.
             </div>
 

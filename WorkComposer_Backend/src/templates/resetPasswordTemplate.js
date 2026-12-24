@@ -26,7 +26,7 @@ const resetPasswordTemplate = ({
                 W
               </div>
               <div style="color:#ffffff;font-size:25px;font-weight:700;letter-spacing:-0.5px;">
-                WorkComposer
+                GEEWork
               </div>
               <div style="margin-top:8px;color:rgba(255,255,255,0.78);font-size:13px;">
                 Password Recovery
@@ -39,7 +39,7 @@ const resetPasswordTemplate = ({
                 Reset your password
               </h1>
               <p style="margin:16px auto 0;max-width:480px;text-align:center;color:#6b7280;font-size:15px;line-height:1.7;">
-                Hi <strong style="color:#374151;">${safeName}</strong>, we received a request to reset your WorkComposer account password.
+                Hi <strong style="color:#374151;">${safeName}</strong>, we received a request to reset your GEEWork account password.
               </p>
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:30px;border-radius:16px;background:#f8fafc;border:1px solid #e5e7eb;overflow:hidden;">
                 <tr>
@@ -77,7 +77,7 @@ const resetPasswordTemplate = ({
           </tr>
           <tr>
             <td style="padding:20px 30px;background:#f8fafc;border-top:1px solid #e5e7eb;text-align:center;color:#9ca3af;font-size:12px;">
-              This email was sent automatically by WorkComposer.
+              This email was sent automatically by GEEWork.
             </td>
           </tr>
         </table>

@@ -22,7 +22,7 @@ const taskAssignedEmailTemplate = ({
   const safePriority = escapeHtml(priority || "Not specified") || "Not specified";
   const safeStatus = escapeHtml(status || "Not specified") || "Not specified";
   const safeDueDate = escapeHtml(dueDate || "No due date") || "No due date";
-  const safeCreatedBy = escapeHtml(createdBy || "WorkComposer") || "WorkComposer";
+  const safeCreatedBy = escapeHtml(createdBy || "GEEWork") || "GEEWork";
 
   return `
 <!DOCTYPE html>
@@ -98,7 +98,7 @@ const taskAssignedEmailTemplate = ({
                 font-weight:700;
                 letter-spacing:-0.5px;
               ">
-                WorkComposer
+                GEEWork
               </div>
 
               <div style="
@@ -154,7 +154,7 @@ const taskAssignedEmailTemplate = ({
                 line-height:1.7;
               ">
                 Hi <strong style="color:#374151;">${safeFirstName}</strong>,
-                you have a new task waiting for you in WorkComposer.
+                you have a new task waiting for you in GEEWork.
               </p>
 
               <!-- Task Highlight -->
@@ -447,7 +447,7 @@ const taskAssignedEmailTemplate = ({
                 font-size:12px;
                 line-height:1.6;
               ">
-                Open WorkComposer to review the task details,
+                Open GEEWork to review the task details,
                 update its status, and start working.
               </p>
 
@@ -470,7 +470,7 @@ const taskAssignedEmailTemplate = ({
                 font-size:13px;
                 font-weight:600;
               ">
-                WorkComposer
+                GEEWork
               </div>
 
               <div style="
@@ -487,7 +487,7 @@ const taskAssignedEmailTemplate = ({
                 color:#9ca3af;
                 font-size:11px;
               ">
-                © 2026 WorkComposer. All rights reserved.
+                © 2026 GEEWork. All rights reserved.
               </div>
 
             </td>

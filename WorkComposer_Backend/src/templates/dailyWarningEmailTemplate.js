@@ -124,7 +124,7 @@ const dailyWarningEmailTemplate = ({
                 letter-spacing:-0.5px;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -522,7 +522,7 @@ const dailyWarningEmailTemplate = ({
                 font-weight:600;
               "
             >
-              WorkComposer
+              GEEWork
             </div>
 
             <div
@@ -544,7 +544,7 @@ const dailyWarningEmailTemplate = ({
                 font-size:11px;
               "
             >
-              © 2026 WorkComposer.
+              © 2026 GEEWork.
               All rights reserved.
             </div>
 

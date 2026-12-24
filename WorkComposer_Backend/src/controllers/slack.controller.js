@@ -385,7 +385,7 @@ export const sendTestSlackMessage = async (req, res) => {
     await sendSlackMessage(
       orgId,
       integration.slackChannelId,
-      "WorkComposer Slack integration is working successfully!",
+      "GEEWork Slack integration is working successfully!",
     );
 
     return res.status(200).json({
