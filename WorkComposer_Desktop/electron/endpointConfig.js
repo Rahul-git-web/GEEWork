@@ -5,8 +5,8 @@ const { URL } = require("url");
 const DEFAULT_DEV_API_URL = "http://localhost:5000/api";
 const DEFAULT_DEV_WEB_APP_URL = "http://localhost:3000";
 
-const DEFAULT_PROD_API_URL = "https://api.workcomposer.com/api";
-const DEFAULT_PROD_WEB_APP_URL = "https://app.workcomposer.com";
+const DEFAULT_PROD_API_URL = "https://workcomposer.mydevsystems.com/api";
+const DEFAULT_PROD_WEB_APP_URL = "https://workcomposer.mydevsystems.com";
 
 class EndpointConfigurationError extends Error {
   constructor(message, code = "CONFIG_ERROR") {
