@@ -300,7 +300,7 @@ export default function DocsClient() {
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition shadow-lg shadow-indigo-600/25"
               >
                 <Download className="w-4 h-4" />
-                Windows Agent v1.0.0
+                Windows Agent v1.1.0
               </a>
               <Link
                 href="/authenticate/signup"

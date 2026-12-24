@@ -583,7 +583,7 @@ export default function HomePage() {
 
               <p className="text-xs text-slate-500 pt-1">
                 Start your 7-day free trial — no credit card required · Windows
-                10/11 v1.0.0 (178.5 MB)
+                10/11 v1.1.0 (178.5 MB)
               </p>
             </div>
 
@@ -1069,7 +1069,7 @@ export default function HomePage() {
                 <div className="text-left">
                   <b className="block text-base leading-none">Windows</b>
                   <span className="text-xs text-indigo-200">
-                    v1.0.0 · .exe · 64-bit
+                    v1.1.0 · .exe · 64-bit
                   </span>
                 </div>
               </a>
@@ -1323,7 +1323,7 @@ export default function HomePage() {
           </div>
 
           <div className="pt-8 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <span>Windows 10/11 · v1.0.0 Desktop Agent</span>
+            <span>Windows 10/11 · v1.1.0 Desktop Agent</span>
             <div className="flex items-center gap-5">
               <Link
                 href="/authenticate/login"

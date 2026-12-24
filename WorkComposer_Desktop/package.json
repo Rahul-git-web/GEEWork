@@ -1,6 +1,6 @@
 {
   "name": "workcomposer-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "WorkComposer desktop application for time tracking and productivity management",
   "main": "electron/main.js",
   "scripts": {

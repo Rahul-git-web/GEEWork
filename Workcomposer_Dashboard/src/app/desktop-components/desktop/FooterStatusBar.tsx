@@ -221,7 +221,7 @@ export default function FooterStatusBar() {
 
                 {/* Right */}
                 <div className="text-gray-500 dark:text-gray-400">
-                    v1.0.0 © 2026 GEEWork
+                    v1.1.0 © 2026 GEEWork
                 </div>
             </div>
 
