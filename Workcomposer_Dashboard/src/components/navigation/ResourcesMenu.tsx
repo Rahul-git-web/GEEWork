@@ -218,7 +218,7 @@ export function ResourcesMenu() {
       {open && (
         <div
           role="menu"
-          className="fixed left-1/2 -translate-x-1/2 top-20 z-50 w-[min(94vw,960px)] rounded-2xl border border-slate-800/90 bg-slate-950/95 backdrop-blur-2xl shadow-2xl shadow-black/60 p-6 md:p-8"
+          className="fixed left-1/2 -translate-x-1/2 top-[var(--gw-header-h,5rem)] z-50 w-[min(94vw,960px)] rounded-2xl border border-slate-800/90 bg-slate-950/95 backdrop-blur-2xl shadow-2xl shadow-black/60 p-6 md:p-8"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
             {RESOURCE_COLUMNS.map((col) => (

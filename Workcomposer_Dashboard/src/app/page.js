@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   ArrowRight,
@@ -188,7 +188,7 @@ const TRACKING_MODE_DESCRIPTIONS = {
 const STATUS_META = {
   working: {
     label: "Working",
-    dotClass: "bg-emerald-400 animate-pulse",
+    dotClass: "bg-emerald-400 animate-pulse motion-reduce:animate-none",
     textClass: "text-emerald-400",
     pillClass: "border-emerald-500/30 bg-emerald-950/50 text-emerald-300",
   },
@@ -220,7 +220,6 @@ function formatClockInZone(date, timeZone) {
 }
 
 export default function HomePage() {
-  const [isLoading, setIsLoading] = useState(true);
   const [elapsed, setElapsed] = useState(14 * 60 + 32);
   const [previewMode, setPreviewMode] = useState("Manual");
   const [previewStatus, setPreviewStatus] = useState("working");
@@ -229,14 +228,85 @@ export default function HomePage() {
     user: "06:52 PM",
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainRef = useRef(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [revealReady, setRevealReady] = useState(false);
+
+  const handleSpotlightMove = useCallback((event) => {
+    if (
+      window.matchMedia &&
+      (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        !window.matchMedia("(hover: hover) and (pointer: fine)").matches)
+    ) {
+      return;
+    }
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    card.style.setProperty("--gw-mx", `${x.toFixed(1)}px`);
+    card.style.setProperty("--gw-my", `${y.toFixed(1)}px`);
+    if (rect.width > 0 && rect.height > 0) {
+      const rx = ((0.5 - y / rect.height) * 3).toFixed(2);
+      const ry = ((x / rect.width - 0.5) * 3).toFixed(2);
+      card.style.setProperty("--gw-rx", `${rx}deg`);
+      card.style.setProperty("--gw-ry", `${ry}deg`);
+    }
+  }, []);
+
+  const handleSpotlightLeave = useCallback((event) => {
+    const card = event.currentTarget;
+    card.style.setProperty("--gw-rx", "0deg");
+    card.style.setProperty("--gw-ry", "0deg");
+  }, []);
 
   useEffect(() => {
-    const readyTimer = window.setTimeout(() => {
-      setIsLoading(false);
-    }, 280);
+    let rafId = 0;
+    const prefersReduced =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    return () => window.clearTimeout(readyTimer);
+    const updateScrollState = () => {
+      rafId = 0;
+      const y = window.scrollY || 0;
+      setScrolled(y > 24);
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0);
+      if (mainRef.current) {
+        const parallax = prefersReduced ? 0 : Math.min(72, y * 0.14);
+        mainRef.current.style.setProperty("--gw-parallax", `${parallax.toFixed(1)}px`);
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateScrollState);
+      }
+    };
+
+    updateScrollState();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const syncClocks = () => {
@@ -260,28 +330,51 @@ export default function HomePage() {
   }, [previewStatus]);
 
   useEffect(() => {
-    const items = document.querySelectorAll(".reveal");
+    const items = document.querySelectorAll(".gw-reveal");
+    const prefersReduced =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (!("IntersectionObserver" in window)) {
-      items.forEach((item) => item.classList.add("in"));
+    if (prefersReduced || !("IntersectionObserver" in window)) {
+      items.forEach((item) => item.classList.add("is-visible"));
       return;
+    }
+
+    const viewportBottom = window.innerHeight || 0;
+    const pending = [];
+    items.forEach((item) => {
+      const rect = item.getBoundingClientRect();
+      if (rect.top < viewportBottom * 0.96) {
+        item.classList.add("is-visible");
+      } else {
+        pending.push(item);
+      }
+    });
+
+    const readyRaf = window.requestAnimationFrame(() => setRevealReady(true));
+
+    if (pending.length === 0) {
+      return () => window.cancelAnimationFrame(readyRaf);
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add("in");
+            entry.target.classList.add("is-visible");
             observer.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.15 },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
     );
 
-    items.forEach((item) => observer.observe(item));
+    pending.forEach((item) => observer.observe(item));
 
-    return () => observer.disconnect();
+    return () => {
+      window.cancelAnimationFrame(readyRaf);
+      observer.disconnect();
+    };
   }, []);
 
   const hours = String(Math.floor(elapsed / 3600)).padStart(2, "0");
@@ -291,40 +384,61 @@ export default function HomePage() {
   const statusInfo = STATUS_META[previewStatus];
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-indigo-500 selection:text-white overflow-x-clip">
-      {/* Initial Hydration Loading Bar */}
-      <div
-        aria-hidden="true"
-        className={`fixed top-0 left-0 right-0 z-[60] h-0.5 pointer-events-none transition-opacity duration-300 ${
-          isLoading ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        <div className="h-full w-full bg-gradient-to-r from-indigo-500 via-blue-400 to-indigo-500 animate-pulse" />
-      </div>
-
+    <main
+      ref={mainRef}
+      className={`min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-indigo-500 selection:text-white overflow-x-clip [--gw-header-h:5rem] ${
+        revealReady ? "gw-reveal-ready" : ""
+      }`}
+    >
       {/* Background Glow Overlay */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden gw-parallax-glow">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-indigo-600/15 blur-[120px] rounded-full" />
         <div className="absolute top-1/3 left-1/4 w-[500px] h-[500px] bg-blue-600/10 blur-[150px] rounded-full" />
       </div>
 
       {/* Navigation */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/80 border-b border-slate-800/60">
+      <header
+        className={`sticky top-0 z-50 border-b transition-all duration-300 motion-reduce:transition-none ${
+          scrolled
+            ? "backdrop-blur-2xl bg-slate-950/92 border-slate-800/90 shadow-lg shadow-black/35"
+            : "backdrop-blur-xl bg-slate-950/75 border-slate-800/50"
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-2">
-          <WorkComposerLogo size="md" variant="dark" />
+          <Link
+            href="/"
+            aria-label="GEEWork Home"
+            className="inline-flex items-center min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70"
+          >
+            <WorkComposerLogo size="md" variant="dark" />
+          </Link>
 
-          <nav className="hidden lg:flex items-center gap-7 xl:gap-8 text-sm font-medium text-slate-400">
-            <a href="#features" className="hover:text-white transition-colors">
+          <nav className="hidden lg:flex items-center gap-2 xl:gap-3 text-sm font-medium text-slate-400">
+            <a
+              href="#features"
+              className="gw-nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white"
+            >
               Features
             </a>
-            <a href="#privacy" className="hover:text-white transition-colors">
+            <a
+              href="#privacy"
+              className="gw-nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white"
+            >
               Privacy
             </a>
-            <a href="#download" className="hover:text-white transition-colors">
+            <a
+              href="#download"
+              className="gw-nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white"
+            >
               Download
             </a>
-            <ResourcesMenu />
-            <Link href="/docs" className="hover:text-white transition-colors">
+            <div className="px-2">
+              <ResourcesMenu />
+            </div>
+            <Link
+              href="/docs"
+              className="gw-nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white"
+            >
               Docs
             </Link>
           </nav>
@@ -335,6 +449,8 @@ export default function HomePage() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               className="lg:hidden p-2 rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 hover:text-white transition cursor-pointer shrink-0"
               aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="landing-mobile-menu"
             >
               {mobileMenuOpen ? (
                 <X className="w-4 h-4" />
@@ -359,7 +475,7 @@ export default function HomePage() {
 
             <Link
               href="/authenticate/signup"
-              className="px-3 sm:px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition shadow-md shadow-indigo-600/20"
+              className="gw-btn-primary px-3 sm:px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 shadow-md shadow-indigo-600/20"
             >
               Sign up
             </Link>
@@ -367,7 +483,10 @@ export default function HomePage() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-800/70 bg-slate-950/95 px-4 sm:px-6 py-4 space-y-3">
+          <div
+            id="landing-mobile-menu"
+            className="lg:hidden border-t border-slate-800/70 bg-slate-950/95 px-4 sm:px-6 py-4 space-y-3"
+          >
             <div className="flex flex-col space-y-2 text-sm font-medium text-slate-300">
               <a
                 href="#features"
@@ -408,6 +527,17 @@ export default function HomePage() {
             <MobileResourcesAccordion onNavigate={() => setMobileMenuOpen(false)} />
           </div>
         )}
+
+        {/* Scroll-progress hairline */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-transparent overflow-hidden"
+        >
+          <div
+            className="h-full w-full origin-left bg-gradient-to-r from-indigo-500 via-blue-400 to-indigo-400 transition-transform duration-150 ease-out motion-reduce:transition-none"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
+        </div>
       </header>
 
       {/* Hero Section */}
@@ -416,7 +546,7 @@ export default function HomePage() {
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-6 min-w-0">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-950/80 border border-indigo-800/50 text-indigo-300 text-xs font-semibold tracking-wide uppercase">
-                <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse motion-reduce:animate-none" />
                 DESKTOP AGENT + CLOUD WORKSPACE
               </div>
 
@@ -437,7 +567,7 @@ export default function HomePage() {
                 <a
                   href={DESKTOP_DOWNLOAD_URL}
                   download
-                  className="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition shadow-xl shadow-indigo-600/25 flex items-center gap-2.5"
+                  className="gw-btn-primary px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-xl shadow-indigo-600/25 flex items-center gap-2.5"
                 >
                   <Download className="w-4 h-4" />
                   Download for Windows
@@ -458,26 +588,8 @@ export default function HomePage() {
             </div>
 
             {/* Interactive Desktop + Floating Bar Preview */}
-            <div className="lg:col-span-6 reveal min-w-0">
+            <div className="lg:col-span-6 min-w-0 gw-parallax-preview">
               <div className="relative rounded-2xl border border-slate-800 bg-slate-900/90 shadow-2xl backdrop-blur-xl overflow-hidden p-6 space-y-5">
-                {isLoading && (
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 z-20 p-6 space-y-5 bg-slate-900/95 pointer-events-none animate-pulse"
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                      <div className="h-3.5 w-36 rounded bg-slate-800" />
-                      <div className="h-5 w-20 rounded-full bg-slate-800" />
-                    </div>
-                    <div className="h-10 w-full rounded-xl bg-slate-800/80" />
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      <div className="h-16 rounded-xl bg-slate-800/70" />
-                      <div className="h-16 rounded-xl bg-slate-800/70" />
-                    </div>
-                    <div className="h-24 rounded-xl bg-slate-800/80" />
-                  </div>
-                )}
-
                 <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
                   <div className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-full bg-rose-500/80" />
@@ -658,10 +770,13 @@ export default function HomePage() {
       </section>
 
       {/* Features & Solutions Section */}
-      <section id="features" className="relative z-10 py-20 sm:py-24 border-b border-slate-800/40">
+      <section
+        id="features"
+        className="relative z-10 py-20 sm:py-24 border-b border-slate-800/40 scroll-mt-24 gw-defer-section"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-16">
           <div>
-            <div className="max-w-2xl text-center mx-auto mb-16 reveal space-y-4">
+            <div className="max-w-2xl text-center mx-auto mb-16 gw-reveal space-y-4">
               <span className="text-xs font-semibold text-indigo-400 tracking-wider uppercase bg-indigo-950/60 border border-indigo-800/40 px-3 py-1 rounded-full">
                 CORE FEATURES
               </span>
@@ -675,13 +790,15 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 reveal">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 gw-reveal" data-delay="1">
               {FEATURE_CARDS.map((f) => {
                 const Icon = f.icon;
                 return (
                   <div
                     key={f.title}
-                    className="p-8 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-indigo-500/50 hover:bg-slate-900/90 transition group"
+                    onPointerMove={handleSpotlightMove}
+                    onPointerLeave={handleSpotlightLeave}
+                    className="gw-spotlight-card p-8 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-indigo-500/50 hover:bg-slate-900/90 group"
                   >
                     <div className="w-12 h-12 rounded-xl bg-indigo-950/80 border border-indigo-800/50 flex items-center justify-center text-indigo-400 mb-6 group-hover:scale-110 transition-transform">
                       <Icon className="w-6 h-6" />
@@ -697,7 +814,7 @@ export default function HomePage() {
           </div>
 
           {/* Built For Your Team / Solutions Sub-Grid */}
-          <div className="pt-8 border-t border-slate-800/50 space-y-8 reveal">
+          <div className="pt-8 border-t border-slate-800/50 space-y-8 gw-reveal" data-delay="2">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <span className="text-xs font-semibold text-indigo-400 uppercase tracking-wider">
@@ -750,10 +867,10 @@ export default function HomePage() {
       {/* Privacy & Security Section */}
       <section
         id="privacy"
-        className="relative z-10 py-20 sm:py-24 border-b border-slate-800/40 bg-slate-950/30"
+        className="relative z-10 py-20 sm:py-24 border-b border-slate-800/40 bg-slate-950/30 scroll-mt-24 gw-defer-section"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6 reveal min-w-0">
+          <div className="lg:col-span-6 space-y-6 gw-reveal min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/40 text-emerald-300 text-xs font-semibold uppercase tracking-wider">
               <ShieldCheck className="w-3.5 h-3.5" />
               SECURITY &amp; TRANSPARENCY FIRST
@@ -783,7 +900,7 @@ export default function HomePage() {
             </ul>
           </div>
 
-          <div className="lg:col-span-6 reveal min-w-0">
+          <div className="lg:col-span-6 gw-reveal min-w-0" data-delay="1">
             <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
               {PRIVACY_ROWS.map((row) => (
                 <div
@@ -822,10 +939,14 @@ export default function HomePage() {
       {/* Integrations & Developer API Section */}
       <section
         id="integrations"
-        className="relative z-10 py-20 sm:py-24 border-b border-slate-800/40 scroll-mt-24"
+        className="relative z-10 py-20 sm:py-24 border-b border-slate-800/40 scroll-mt-24 gw-defer-section"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-          <div className="lg:col-span-7 min-w-0 p-6 sm:p-8 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col justify-between space-y-6">
+          <div
+            onPointerMove={handleSpotlightMove}
+            onPointerLeave={handleSpotlightLeave}
+            className="gw-spotlight-card lg:col-span-7 min-w-0 p-6 sm:p-8 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-indigo-500/40 flex flex-col justify-between space-y-6 gw-reveal"
+          >
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-400">
                 <Layers className="w-4 h-4" />
@@ -845,7 +966,9 @@ export default function HomePage() {
               {INTEGRATION_GROUPS.map((group) => (
                 <div
                   key={group.category}
-                  className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/90 space-y-3"
+                  onPointerMove={handleSpotlightMove}
+                  onPointerLeave={handleSpotlightLeave}
+                  className="gw-spotlight-card p-4 rounded-xl bg-slate-950/70 border border-slate-800/90 hover:border-indigo-500/40 space-y-3"
                 >
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
                     {group.category}
@@ -875,7 +998,12 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 min-w-0 p-6 sm:p-8 rounded-2xl bg-gradient-to-b from-indigo-950/50 to-slate-900 border border-indigo-900/40 flex flex-col justify-between space-y-6">
+          <div
+            onPointerMove={handleSpotlightMove}
+            onPointerLeave={handleSpotlightLeave}
+            className="gw-spotlight-card lg:col-span-5 min-w-0 p-6 sm:p-8 rounded-2xl bg-gradient-to-b from-indigo-950/50 to-slate-900 border border-indigo-900/40 hover:border-indigo-500/50 flex flex-col justify-between space-y-6 gw-reveal"
+            data-delay="1"
+          >
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
                 <Code2 className="w-4 h-4" />
@@ -916,8 +1044,11 @@ export default function HomePage() {
       </section>
 
       {/* Download CTA Section */}
-      <section id="download" className="relative z-10 py-20 sm:py-24">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center reveal">
+      <section
+        id="download"
+        className="relative z-10 py-20 sm:py-24 scroll-mt-24 gw-defer-section"
+      >
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center gw-reveal">
           <div className="p-6 sm:p-10 md:p-12 rounded-3xl bg-gradient-to-b from-indigo-950/60 to-slate-900 border border-indigo-900/40 shadow-2xl space-y-6">
             <h2 className="text-3xl md:text-4xl font-extrabold text-white">
               Set it up in under two minutes.
@@ -932,7 +1063,7 @@ export default function HomePage() {
               <a
                 href={DESKTOP_DOWNLOAD_URL}
                 download
-                className="px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition shadow-xl shadow-indigo-600/30 flex items-center gap-4"
+                className="gw-btn-primary px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-xl shadow-indigo-600/30 flex items-center gap-4"
               >
                 <Monitor className="w-6 h-6" />
                 <div className="text-left">
