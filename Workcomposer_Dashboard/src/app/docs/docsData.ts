@@ -35,7 +35,7 @@ export type DocSection = {
 
 export const DESKTOP_DOWNLOAD_URL =
   process.env.NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL ||
-  "https://github.com/Rahul-git-web/WorkComposer/releases/download/v1.1.0/WorkComposer.Setup.1.1.0.exe";
+  "https://github.com/Rahul-git-web/WorkComposer/releases/download/v1.1.0/GEEWork-Setup-1.1.0.exe";
 
 export const DOCS_SECTIONS: DocSection[] = [
   {
@@ -76,7 +76,7 @@ export const DOCS_SECTIONS: DocSection[] = [
       },
       {
         heading: "Windows Desktop Agent Installation (v1.1.0)",
-        body: "Download WorkComposer.Setup.1.1.0.exe (NSIS 64-bit Windows installer, ~178.5 MB, customizable install path, optional Desktop and Start Menu shortcuts). On first launch, sign in once inside the desktop client — sessions, role permissions, and organization tracking rules sync automatically.",
+        body: "Download GEEWork-Setup-1.1.0.exe (NSIS 64-bit Windows installer, ~178.5 MB, customizable install path, optional Desktop and Start Menu shortcuts). On first launch, sign in once inside the desktop client — sessions, role permissions, and organization tracking rules sync automatically.",
         bullets: [
           "Local Electron runtime state, queued offline payloads, and diagnostics (`workcomposer-error.log`) live under `app.getPath(\"userData\")` (typically `%APPDATA%\\WorkComposer` in packaged Windows builds).",
           "Single-instance enforcement (`app.requestSingleInstanceLock()`) prevents duplicate background trackers from running simultaneously.",

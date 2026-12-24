@@ -31,7 +31,7 @@
   },
   "build": {
     "appId": "com.workcomposer.desktop",
-    "productName": "WorkComposer",
+    "productName": "GEEWork",
     "publish": [
       {
         "provider": "github",
@@ -94,7 +94,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "shortcutName": "GEEWork"
     }
   }
 }
