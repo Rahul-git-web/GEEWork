@@ -177,7 +177,7 @@ export function GeeWorkLoader({
       <div
         role="status"
         aria-live="polite"
-        className={`inline-flex items-center justify-center gap-3 text-center ${className}`.trim()}
+        className={`flex w-full items-center justify-center gap-3 text-center ${className}`.trim()}
       >
         <GeeWorkOrbitalMark size="sm" />
         {label ? (
