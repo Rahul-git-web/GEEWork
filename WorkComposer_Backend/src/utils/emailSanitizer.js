@@ -73,11 +73,15 @@ export function sanitizeHttpUrl(rawUrl, fallback = "#") {
  * @returns {string}
  */
 export function resolveAppBaseUrl() {
+  const defaultBaseUrl =
+    process.env.NODE_ENV === "production"
+      ? "https://workcomposer.mydevsystems.com"
+      : "http://localhost:3000";
   const candidate =
     process.env.CLIENT_URL ||
     process.env.FRONTEND_URL ||
-    "http://localhost:3000";
-  return String(candidate).trim().replace(/\/+$/, "") || "http://localhost:3000";
+    defaultBaseUrl;
+  return String(candidate).trim().replace(/\/+$/, "") || defaultBaseUrl;
 }
 
 /**

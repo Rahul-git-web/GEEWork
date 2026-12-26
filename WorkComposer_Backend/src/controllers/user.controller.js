@@ -31,6 +31,16 @@ import Role from "../models/role.model.js";
 import { isPostgres } from "../db/index.js";
 import { getPrismaClient } from "../db/prisma.js";
 import { runTransaction } from "../db/transaction.js";
+import { isDuplicateKeyError } from "../db/errors.js";
+
+function formatEmailErrorForLog(err) {
+  return {
+    name: err?.name || "Error",
+    status: err?.statusCode ?? err?.status ?? err?.response?.status ?? null,
+    code: err?.code ?? err?.body?.code ?? err?.response?.body?.code ?? err?.response?.data?.code ?? null,
+    message: err?.message || String(err),
+  };
+}
 import { inviteRepository } from "../db/repositories/invite.repository.js";
 import { timerRepository } from "../db/repositories/timer.repository.js";
 import {
@@ -231,16 +241,15 @@ export const inviteUser = async (req, res) => {
     }
 
     // -----------------------------
-    // 5. Check existing user
+    // 5. Check existing user (global unique email — non-disclosing)
     // -----------------------------
     const existingUser = await User.findOne({
       email: normalizedEmail,
-      organization: req.user.organization,
     });
 
     if (existingUser) {
-      return res.status(400).json({
-        message: "User already exists",
+      return res.status(409).json({
+        message: "An account with this email already exists.",
       });
     }
 
@@ -347,7 +356,7 @@ export const inviteUser = async (req, res) => {
       // Email failed → remove the invitation
       await Invite.findByIdAndDelete(invite._id);
 
-      console.error("INVITATION EMAIL FAILED:", emailError);
+      console.error("INVITATION EMAIL FAILED:", formatEmailErrorForLog(emailError));
 
       return res.status(500).json({
         message: "Invitation could not be sent. Please try again.",
@@ -390,15 +399,14 @@ export const createUser = async (req, res) => {
       });
     }
 
-    // EXISTING USER
+    // EXISTING USER (global unique email — non-disclosing)
     const existingUser = await User.findOne({
       email: normalizedEmail,
-      organization: req.user.organization,
     });
 
     if (existingUser) {
-      return res.status(400).json({
-        message: "User already exists",
+      return res.status(409).json({
+        message: "An account with this email already exists.",
       });
     }
 
@@ -468,6 +476,12 @@ export const createUser = async (req, res) => {
       user,
     });
   } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      return res.status(409).json({
+        message: "An account with this email already exists.",
+      });
+    }
+
     console.error(err);
 
     res.status(500).json({
@@ -1524,17 +1538,16 @@ export const bulkInvitesUsers = async (req, res) => {
         }
 
         // -----------------------------
-        // Existing user
+        // Existing user (global unique email — non-disclosing)
         // -----------------------------
         const existingUser = await User.findOne({
           email,
-          organization: req.user.organization,
         });
 
         if (existingUser) {
           failed.push({
             email,
-            reason: "User already exists",
+            reason: "An account with this email already exists.",
           });
 
           continue;
@@ -1605,7 +1618,7 @@ export const bulkInvitesUsers = async (req, res) => {
 
           success.push(email);
         } catch (emailError) {
-          console.error(`INVITATION EMAIL FAILED FOR ${email}:`, emailError);
+          console.error(`INVITATION EMAIL FAILED FOR ${email}:`, formatEmailErrorForLog(emailError));
 
           // Don't leave a dead invitation
           // if the email wasn't actually sent.

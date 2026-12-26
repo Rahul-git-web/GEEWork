@@ -72,11 +72,6 @@ function AcceptInviteUIContent() {
                 );
             }, 1000);
 
-            setMessage("Welcome to GEEWork🎉")
-            setTimeout(() => {
-                window.location.replace("/dashboard/time-tracking/home");
-            }, 1000)
-
         } catch (err: any) {
             setError(
                 err.response?.data?.message ||

@@ -61,7 +61,7 @@ export function translateDbError(err) {
 
 export class DuplicateKeyError extends DatabaseError {
   constructor(message, options = {}) {
-    super(message, { name: "MongoServerError", code: 11000, status: 400, statusCode: 409, ...options });
+    super(message, { name: "MongoServerError", code: 11000, status: 409, statusCode: 409, ...options });
   }
 }
 
