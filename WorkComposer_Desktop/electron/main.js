@@ -601,8 +601,9 @@ let appUsageInterval = null;
 
 let mainWindow = null;
 
+const IDLE_WARNING_SECONDS = 30;
 let idleCountdownInterval = null;
-let idleCountdown = 20;
+let idleCountdown = IDLE_WARNING_SECONDS;
 
 let mouseClicks = 0;
 let keyPresses = 0;
@@ -787,6 +788,7 @@ uIOhook.on("mousemove", () => {
 ipcMain.on("reset-idle", () => {
   lastActivityAt = Date.now();
   idleWarningShown = false;
+  hideIdleWindow(true);
 
   devLog("IDLE TIMER RESET");
 });
@@ -1474,31 +1476,61 @@ function shouldIgnoreIdle(data, activeApp) {
   return false;
 }
 
+function showIdleWarning() {
+  if (!idleWindow || idleWindow.isDestroyed()) {
+    createIdleWindow();
+  }
+
+  idleWarningShown = true;
+
+  if (idleWindow && !idleWindow.isDestroyed()) {
+    if (idleWindow.isMinimized()) {
+      idleWindow.restore();
+    }
+    idleWindow.show();
+    idleWindow.focus();
+  }
+
+  startIdleCountdown();
+}
+
 function startIdleCountdown() {
   if (idleCountdownInterval) {
     clearInterval(idleCountdownInterval);
   }
 
-  idleCountdown = 20;
+  idleCountdown = IDLE_WARNING_SECONDS;
 
-  idleWindow.webContents.send("idle-countdown", {
-    countdown: idleCountdown,
-  });
+  if (idleWindow && !idleWindow.isDestroyed()) {
+    idleWindow.webContents.send("idle-countdown", {
+      countdown: idleCountdown,
+    });
+  }
 
   idleCountdownInterval = setInterval(() => {
     idleCountdown--;
 
-    idleWindow.webContents.send("idle-countdown", {
-      countdown: idleCountdown,
-    });
+    if (idleWindow && !idleWindow.isDestroyed()) {
+      idleWindow.webContents.send("idle-countdown", {
+        countdown: Math.max(0, idleCountdown),
+      });
+    }
 
     if (idleCountdown <= 0) {
       clearInterval(idleCountdownInterval);
       idleCountdownInterval = null;
 
-      devLog("IDLE COUNTDOWN FINISHED");
+      devLog("IDLE COUNTDOWN FINISHED - ENTERING BREAK");
+
+      idleWarningShown = false;
+      isOnBreak = true;
+      lastBreakContext = {
+        projectId: currentProjectId || null,
+        taskId: currentTaskId || null,
+      };
 
       hideIdleWindow(false);
+      updateTrackingBarVisibility();
 
       if (mainWindow && !mainWindow.isDestroyed()) {
         devLog("SENDING IDLE TIMEOUT TO DASHBOARD");
@@ -1564,22 +1596,9 @@ async function checkIdle() {
       return;
     }
 
-    devLog("PASSED IDLE LIMIT - SWITCHING TO BREAK MODE");
+    devLog(`USER IDLE FOR ${idleSeconds} SECONDS - SHOWING WARNING`);
 
-    idleWarningShown = false;
-    isOnBreak = true;
-    lastBreakContext = {
-      projectId: currentProjectId || null,
-      taskId: currentTaskId || null,
-    };
-
-    devLog(`USER IDLE FOR ${idleSeconds} SECONDS - ENTERING BREAK`);
-
-    updateTrackingBarVisibility();
-
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("idle-timeout");
-    }
+    showIdleWarning();
   } catch (err) {
     logError(err, "CHECK BREAK MODE");
   }

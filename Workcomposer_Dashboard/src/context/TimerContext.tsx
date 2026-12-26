@@ -836,7 +836,7 @@ export const TimerProvider = ({ children }: Props) => {
         | ((cb: () => void) => (() => void) | void)
         | undefined
     )?.(() => {
-      setIdleCountdown(20);
+      setIdleCountdown(30);
       setShowIdleModal(true);
     });
 
@@ -846,7 +846,7 @@ export const TimerProvider = ({ children }: Props) => {
         | undefined
     )?.(() => {
       setShowIdleModal(false);
-      setIdleCountdown(20);
+      setIdleCountdown(30);
     });
 
     const isForCurrentUser = (payload: any) => {
@@ -1243,7 +1243,7 @@ export const TimerProvider = ({ children }: Props) => {
                 onClick={() => {
                   window.electronAPI?.resetIdle();
 
-                  setIdleCountdown(20);
+                  setIdleCountdown(30);
                   setShowIdleModal(false);
                 }}
                 className="bg-emerald-600 hover:bg-emerald-700 px-5 py-2 rounded-lg text-white font-medium shadow-sm transition-colors"

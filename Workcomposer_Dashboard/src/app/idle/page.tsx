@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 
+const IDLE_WARNING_SECONDS = 30;
+
 export default function IdlePage() {
-    const [countdown, setCountdown] = useState(20);
+    const [countdown, setCountdown] = useState(IDLE_WARNING_SECONDS);
 
     const progressColor =
         countdown <= 5
@@ -22,21 +24,31 @@ export default function IdlePage() {
     useEffect(() => {
         if (!window.electronAPI) return;
 
-        window.electronAPI.onIdleCountdown(
+        const unsubscribe = window.electronAPI.onIdleCountdown(
             (data: { countdown: number }) => {
-
-                setCountdown(data.countdown);
+                setCountdown(Math.max(0, data.countdown));
             }
         );
+
+        return () => {
+            if (typeof unsubscribe === "function") {
+                unsubscribe();
+            }
+        };
     }, []);
 
     useEffect(() => {
         if (!window.electronAPI) return;
 
-        window.electronAPI.onIdleResumed(() => {
-
-            setCountdown(20);
+        const unsubscribe = window.electronAPI.onIdleResumed(() => {
+            setCountdown(IDLE_WARNING_SECONDS);
         });
+
+        return () => {
+            if (typeof unsubscribe === "function") {
+                unsubscribe();
+            }
+        };
     }, []);
 
     return (
@@ -110,7 +122,7 @@ export default function IdlePage() {
                                 <div
                                     className="h-full rounded-full transition-all duration-1000 ease-linear"
                                     style={{
-                                        width: `${(countdown / 20) * 100}%`,
+                                        width: `${Math.max(0, Math.min(100, (countdown / IDLE_WARNING_SECONDS) * 100))}%`,
                                         background: progressColor,
                                     }}
                                 />
@@ -128,6 +140,8 @@ export default function IdlePage() {
                 <div className="border-t border-slate-300 dark:border-[#36557C] px-10 py-6">
 
                     <button
+                        type="button"
+                        onClick={() => window.electronAPI?.resetIdle()}
                         className="
                         h-14
                         w-full
