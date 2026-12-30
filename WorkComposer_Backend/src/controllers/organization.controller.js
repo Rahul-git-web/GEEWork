@@ -221,6 +221,14 @@ export const deleteOrganization = async (req, res) => {
   }
 
   const organizationId = req.user.organization;
+  const rawReason =
+    typeof req.body?.reason === "string"
+      ? req.body.reason.trim().slice(0, 500)
+      : "";
+  const rawCustomReason =
+    typeof req.body?.customReason === "string"
+      ? req.body.customReason.trim().slice(0, 500)
+      : "";
   let screenshots = [];
   let usersWithAvatars = [];
   let organizationLogo = null;
@@ -390,6 +398,14 @@ export const deleteOrganization = async (req, res) => {
         }
       }
     }
+
+    console.info("ORGANIZATION DELETED:", {
+      organizationId: String(organizationId),
+      deletedByUserId: String(req.user?._id || req.user?.id || ""),
+      reason: rawReason || null,
+      customReason: rawCustomReason || null,
+      deletedAt: new Date().toISOString(),
+    });
 
     return res.status(200).json({
       success: true,
