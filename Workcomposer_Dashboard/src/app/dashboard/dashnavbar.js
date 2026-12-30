@@ -253,7 +253,7 @@ const DashNavbar = ({ sidebarOpen = false, onOpenSidebar }) => {
                   >
                     <span>Settings</span>
 
-                    {pathname.startsWith("/dashboard/settings/profile") && (
+                    {pathname.startsWith("/dashboard/settings") && (
                       <Check className="w-4 h-4 text-green-400 ml-auto" />
                     )}
                   </div>

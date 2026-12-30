@@ -146,7 +146,7 @@ export default function DashboardLayout({ children }) {
     const canManageSettings =
       user.role === "owner" || user.permissions?.includes("manage_settings");
     const canManageBilling =
-      canManageSettings || user.permissions?.includes("manage_billing");
+      user.role === "owner" || Boolean(user.permissions?.includes("manage_billing"));
 
     if (
       pathname.startsWith("/dashboard/settings") &&

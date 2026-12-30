@@ -15,7 +15,8 @@ import { useDashboard } from "@/context/DashboardContext";
 
 
 const OrganizationPage = () => {
-    const { refreshUser } = useDashboard();
+    const { user, refreshUser } = useDashboard();
+    const isOwner = user?.role === "owner";
 
     const [organization, setOrganization] = useState({
         name: "",
@@ -165,7 +166,7 @@ const OrganizationPage = () => {
     );
 
 
-    if (showDeletePage) {
+    if (isOwner && showDeletePage) {
         return (
             <DeleteOrganizationPage
                 onBack={() => setShowDeletePage(false)}
@@ -421,35 +422,39 @@ const OrganizationPage = () => {
                             </div>
                         </form>
 
-                        <div className="relative my-6">
-                            <div className="absolute inset-0 flex items-center" aria-hidden='true'>
-                                <div className="w-full border-t border-wc-border"></div>
-                            </div>
-                            <div className="relative flex justify-center"></div>
-                        </div>
-                        <div className="mt-10 max-w-6xl mx-auto">
-                            <h4 className="text-base font-semibold text-red-600 dark:text-red-400 mb-3">
-                                Delete Account
-                            </h4>
+                        {isOwner && (
+                            <>
+                                <div className="relative my-6">
+                                    <div className="absolute inset-0 flex items-center" aria-hidden='true'>
+                                        <div className="w-full border-t border-wc-border"></div>
+                                    </div>
+                                    <div className="relative flex justify-center"></div>
+                                </div>
+                                <div className="mt-10 max-w-6xl mx-auto">
+                                    <h4 className="text-base font-semibold text-red-600 dark:text-red-400 mb-3">
+                                        Delete Account
+                                    </h4>
 
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-md border border-wc-danger dark:border-red-900/50 bg-red-100 dark:bg-red-950/30 px-5 py-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-md border border-wc-danger dark:border-red-900/50 bg-red-100 dark:bg-red-950/30 px-5 py-4">
 
-                                <p className="text-sm text-red-700 dark:text-red-300 leading-6">
-                                    <strong>Warning: </strong>
-                                    This action is irreversible. All organization data will be permanently erased.
-                                    Make sure to export anything important before proceeding.
-                                </p>
+                                        <p className="text-sm text-red-700 dark:text-red-300 leading-6">
+                                            <strong>Warning: </strong>
+                                            This action is irreversible. All organization data will be permanently erased.
+                                            Make sure to export anything important before proceeding.
+                                        </p>
 
-                                <button
-                                    type="button"
-                                    onClick={() => setShowDeletePage(true)}
-                                    className="inline-flex flex-shrink-0 items-center justify-center whitespace-nowrap px-4 py-2 rounded-md bg-red-600 text-sm font-medium text-white hover:bg-wc-danger transition-colors cursor-pointer"
-                                >
-                                    Delete Account
-                                </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowDeletePage(true)}
+                                            className="inline-flex flex-shrink-0 items-center justify-center whitespace-nowrap px-4 py-2 rounded-md bg-red-600 text-sm font-medium text-white hover:bg-wc-danger transition-colors cursor-pointer"
+                                        >
+                                            Delete Account
+                                        </button>
 
-                            </div>
-                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
             </div>

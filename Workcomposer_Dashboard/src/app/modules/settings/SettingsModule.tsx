@@ -70,7 +70,7 @@ export default function SettingsModule() {
         dashboard.user.permissions?.includes("manage_settings")
     );
     const canManageBilling = Boolean(
-        canManageSettings ||
+        dashboard.user.role === "owner" ||
         dashboard.user.permissions?.includes("manage_billing")
     );
 

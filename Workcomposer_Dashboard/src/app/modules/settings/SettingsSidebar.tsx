@@ -65,7 +65,7 @@ const SettingsSidebar = ({
         user?.role === "owner" || user?.permissions?.includes("manage_settings")
     );
     const canManageBilling = Boolean(
-        canManageSettings || user?.permissions?.includes("manage_billing")
+        user?.role === "owner" || user?.permissions?.includes("manage_billing")
     );
 
     const linkClass = (
