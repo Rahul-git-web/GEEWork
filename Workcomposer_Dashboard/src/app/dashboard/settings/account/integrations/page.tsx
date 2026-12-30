@@ -157,12 +157,12 @@ export default function IntegrationsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="mb-10">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
           Integrations
         </h1>
 
-        <p className="mt-2 text-gray-600 dark:text-slate-400">
+        <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
           Connect your favorite tools and manage all integrations in one place.
         </p>
       </div>
@@ -184,18 +184,18 @@ export default function IntegrationsPage() {
       )}
 
       {/* Project Management */}
-      <h2 className="mb-6 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">
         Project Management
       </h2>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <IntegrationCard
           icon={
             <Image
               src="/icons/jira.png"
               alt="Jira"
-              width={40}
-              height={40}
+              width={26}
+              height={26}
             />
           }
           title="Jira"
@@ -213,8 +213,8 @@ export default function IntegrationsPage() {
             <Image
               src="/icons/asana.png"
               alt="Asana"
-              width={40}
-              height={40}
+              width={26}
+              height={26}
             />
           }
           title="Asana"
@@ -229,12 +229,12 @@ export default function IntegrationsPage() {
       </div>
 
       {/* Communication */}
-      <div className="mt-10">
-        <h2 className="mb-6 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+      <div className="mt-7">
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">
           Communication
         </h2>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <IntegrationCard
             icon={
               <Image
@@ -257,12 +257,12 @@ export default function IntegrationsPage() {
       </div>
 
       {/* HR & Payroll */}
-      <div className="mt-10">
-        <h2 className="mb-6 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+      <div className="mt-7">
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">
           HR & Payroll
         </h2>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <IntegrationCard
             icon={
               <Image
@@ -304,12 +304,12 @@ export default function IntegrationsPage() {
       </div>
 
       {/* Storage */}
-      <div className="mt-10">
-        <h2 className="mb-6 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+      <div className="mt-7">
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">
           Storage
         </h2>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <IntegrationCard
             icon={
               <Image

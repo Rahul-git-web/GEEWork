@@ -57,7 +57,7 @@ export default function Overview({
     }
 
     return (
-        <div className="space-y-6 bg-gray-50 dark:bg-transparent min-h-screen p-6">
+        <div className="space-y-6">
 
             {!paymentMethod?.last4 && (
                 <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/20 p-3">
@@ -83,11 +83,11 @@ export default function Overview({
 
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
 
-                <div className="flex h-full flex-col rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+                <div className="flex h-full flex-col rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <BadgeCheck className="h-5 w-5 text-green-600" />
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                            <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                                 Current Plan
                             </h3>
                         </div>
@@ -133,11 +133,11 @@ export default function Overview({
                     </button>
                 </div>
 
-                <div className="flex h-full flex-col rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+                <div className="flex h-full flex-col rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <CreditCard className="h-5 w-5 text-blue-600" />
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                            <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                                 Payment Method
                             </h3>
                         </div>
@@ -198,11 +198,11 @@ export default function Overview({
                     )}
                 </div>
 
-                <div className="flex h-full flex-col rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+                <div className="flex h-full flex-col rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <Building2 className="h-5 w-5 text-purple-600" />
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                            <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                                 Billing Details
                             </h3>
                         </div>

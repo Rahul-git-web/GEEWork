@@ -12,7 +12,7 @@ export default function Invoices() {
 
     if (loading) {
         return (
-            <div className="rounded-3xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-4 shadow-sm">
+            <div className="rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-4 shadow-sm">
                 <SkeletonTableRows rows={4} columns={4} />
             </div>
         );
@@ -22,18 +22,18 @@ export default function Invoices() {
         <div className="space-y-6">
 
             <div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                     Invoices
                 </h2>
 
-                <p className="text-gray-500 dark:text-slate-400">
+                <p className="text-sm text-gray-500 dark:text-slate-400">
                     View and download your billing history.
                 </p>
             </div>
 
             {invoices.length === 0 ? (
 
-                <div className="rounded-3xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm">
+                <div className="rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm">
 
                     <div className="flex min-h-[180px] flex-col items-center justify-center px-6 py-12">
 
@@ -58,7 +58,7 @@ export default function Invoices() {
 
             ) : (
 
-                <div className="overflow-hidden rounded-3xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm">
+                <div className="overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm">
 
                     <div className="overflow-x-auto">
 

@@ -18,29 +18,29 @@ export default function PaymentBilling() {
 
     if (loading) {
         return (
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
-                <div className="wc-shimmer h-72 rounded-3xl bg-gray-200/80 dark:bg-[#1E293B] xl:col-span-3" />
-                <div className="wc-shimmer h-72 rounded-3xl bg-gray-200/80 dark:bg-[#1E293B] xl:col-span-2" />
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+                <div className="wc-shimmer h-64 rounded-2xl bg-gray-200/80 dark:bg-[#1E293B] lg:col-span-3" />
+                <div className="wc-shimmer h-64 rounded-2xl bg-gray-200/80 dark:bg-[#1E293B] lg:col-span-2" />
             </div>
         );
     }
 
     return (
-        <div className="grid gap-8 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
 
             {/* Billing */}
 
-            <div className="flex min-h-[340px] flex-col rounded-3xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-8 shadow-sm lg:col-span-3">
+            <div className="flex min-h-0 flex-col rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-6 shadow-sm lg:col-span-3">
 
                 <div className="flex items-start justify-between">
 
                     <div>
 
-                        <h2 className="text-3xl font-semibold text-gray-900 dark:text-white">
+                        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                             Billing information
                         </h2>
 
-                        <p className="mt-2 text-gray-500 dark:text-slate-400">
+                        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                             Shown on your invoices and tax receipts.
                         </p>
 
@@ -59,9 +59,9 @@ export default function PaymentBilling() {
 
                 </div>
 
-                <div className="mt-12 space-y-3">
+                <div className="mt-6 space-y-2.5 text-sm">
 
-                    <p className="text-xl font-semibold text-gray-900 dark:text-white">
+                    <p className="text-base font-semibold text-gray-900 dark:text-white">
                         {billingProfile?.companyName || "Company Name"}
                     </p>
 
@@ -89,21 +89,21 @@ export default function PaymentBilling() {
 
             {/* Payment */}
 
-            <div className="flex min-h-[340px] flex-col rounded-3xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-8 shadow-sm lg:col-span-2">
+            <div className="flex min-h-0 flex-col rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-6 shadow-sm lg:col-span-2">
 
                 <div>
 
-                    <h2 className="text-3xl font-semibold text-gray-900 dark:text-white">
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                         Payment methods
                     </h2>
 
-                    <p className="mt-2 text-gray-500 dark:text-slate-400">
+                    <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                         Cards we can charge automatically for your subscription.
                     </p>
 
                 </div>
 
-                <div className="flex h-full flex-col items-center justify-center pt-20">
+                <div className="flex h-full flex-col items-center justify-center pt-6">
 
                     {paymentMethod?.last4 ? (
 

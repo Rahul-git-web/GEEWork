@@ -59,11 +59,11 @@ export default function BillingPage() {
         <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
 
             <div>
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+                <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
                     Billing & Usage
                 </h1>
 
-                <p className="mt-1 text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                     Manage your subscription, payment methods and invoices.
                 </p>
             </div>
