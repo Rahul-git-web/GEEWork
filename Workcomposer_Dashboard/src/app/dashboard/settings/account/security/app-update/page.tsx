@@ -5,6 +5,11 @@ import API from "@/api";
 import toast from "react-hot-toast";
 import ConfigurePerUserModal from "../../../../../../components/settings/ConfigurePerUserModal";
 import SettingsLoading from "@/components/settings/SettingsLoading";
+import {
+    getUpdateProgressPercent,
+    type AppUpdateState,
+} from "@/components/common/DesktopUpdateBanner";
+import { Download, Loader2, RefreshCw } from "lucide-react";
 
 type AppUpdateSettings = {
     automaticUpdates: boolean;
@@ -29,6 +34,75 @@ const AppUpdatePage = () => {
         title: string;
         key: "automaticUpdates" | "forceUpdates";
     } | null>(null);
+
+    const [isDesktopApp, setIsDesktopApp] = useState(false);
+    const [desktopUpdateState, setDesktopUpdateState] =
+        useState<AppUpdateState | null>(null);
+    const [checkingDesktopUpdate, setCheckingDesktopUpdate] = useState(false);
+    const [installingDesktopUpdate, setInstallingDesktopUpdate] = useState(false);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const api = window.electronAPI;
+        if (!api?.onAppUpdateState && !api?.checkForUpdates) return;
+
+        setIsDesktopApp(true);
+
+        if (!api.onAppUpdateState) return;
+        const unsubscribe = api.onAppUpdateState((nextState) => {
+            if (!nextState || typeof nextState !== "object") return;
+            setDesktopUpdateState(nextState);
+            if (nextState.status !== "checking") {
+                setCheckingDesktopUpdate(false);
+            }
+            if (nextState.status !== "downloaded") {
+                setInstallingDesktopUpdate(false);
+            }
+        });
+
+        return () => {
+            if (typeof unsubscribe === "function") {
+                unsubscribe();
+            }
+        };
+    }, []);
+
+    const handleCheckForUpdates = async () => {
+        if (typeof window === "undefined" || !window.electronAPI?.checkForUpdates) {
+            return;
+        }
+        setCheckingDesktopUpdate(true);
+        try {
+            const nextState = await window.electronAPI.checkForUpdates();
+            if (nextState && typeof nextState === "object") {
+                setDesktopUpdateState(nextState);
+            }
+        } catch {
+            toast.error("Failed to check for desktop updates.");
+        } finally {
+            setCheckingDesktopUpdate(false);
+        }
+    };
+
+    const handleInstallUpdate = async () => {
+        if (typeof window === "undefined" || !window.electronAPI?.installUpdateNow) {
+            return;
+        }
+        setInstallingDesktopUpdate(true);
+        try {
+            const result = await window.electronAPI.installUpdateNow();
+            if (result?.state && typeof result.state === "object") {
+                setDesktopUpdateState(result.state);
+            }
+            if (result?.error) {
+                toast.error(result.error);
+                setInstallingDesktopUpdate(false);
+            }
+        } catch {
+            toast.error("Failed to start desktop update.");
+            setInstallingDesktopUpdate(false);
+        }
+    };
 
     useEffect(() => {
         const fetchSettings = async () => {
@@ -140,6 +214,120 @@ const AppUpdatePage = () => {
                 <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
                     Configure how desktop app updates are managed for your organization.
                 </p>
+
+                {isDesktopApp && (() => {
+                    const status = desktopUpdateState?.status || "idle";
+                    const currentVersion = desktopUpdateState?.currentVersion;
+                    const availableVersion = desktopUpdateState?.availableVersion;
+                    const progressPercent = getUpdateProgressPercent(
+                        desktopUpdateState?.progress ?? null
+                    );
+                    const isBusyChecking =
+                        checkingDesktopUpdate || status === "checking";
+                    const isDownloading = status === "downloading";
+
+                    const statusLabel = (() => {
+                        switch (status) {
+                            case "checking":
+                                return "Checking for updates...";
+                            case "available":
+                                return availableVersion
+                                    ? `Update v${availableVersion} is available`
+                                    : "A new update is available";
+                            case "downloading":
+                                return availableVersion
+                                    ? `Downloading v${availableVersion} (${progressPercent}%)...`
+                                    : `Downloading update (${progressPercent}%)...`;
+                            case "downloaded":
+                                return availableVersion
+                                    ? `Update v${availableVersion} is ready to install`
+                                    : "Update is ready to install";
+                            case "not-available":
+                                return "You are on the latest version";
+                            case "error":
+                                return "Update check failed";
+                            default:
+                                return desktopUpdateState?.error
+                                    ? "Update check unavailable in development mode"
+                                    : "Ready to check for updates";
+                        }
+                    })();
+
+                    return (
+                        <div className="mt-8 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] px-4 py-5 shadow-sm sm:px-6 sm:py-6">
+                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2.5">
+                                        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                                            This Desktop App
+                                        </h3>
+                                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                                            {currentVersion
+                                                ? `v${currentVersion}`
+                                                : "Version unknown"}
+                                        </span>
+                                    </div>
+                                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                        {statusLabel}
+                                    </p>
+                                    {isDownloading && (
+                                        <div className="mt-3 max-w-sm">
+                                            <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-slate-800">
+                                                <div
+                                                    className="h-full rounded-full bg-indigo-600 transition-all duration-200"
+                                                    style={{ width: `${progressPercent}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                    {desktopUpdateState?.error && (
+                                        <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">
+                                            {desktopUpdateState.error}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                                    {status === "downloaded" && (
+                                        <button
+                                            type="button"
+                                            onClick={handleInstallUpdate}
+                                            disabled={installingDesktopUpdate}
+                                            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+                                        >
+                                            {installingDesktopUpdate ? (
+                                                <Loader2
+                                                    className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                                                    aria-hidden="true"
+                                                />
+                                            ) : (
+                                                <Download
+                                                    className="h-4 w-4"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                            Restart &amp; Install
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={handleCheckForUpdates}
+                                        disabled={isBusyChecking || isDownloading}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                    >
+                                        <RefreshCw
+                                            className={`h-4 w-4 ${isBusyChecking ? "animate-spin motion-reduce:animate-none" : ""}`}
+                                            aria-hidden="true"
+                                        />
+                                        {isBusyChecking
+                                            ? "Checking..."
+                                            : "Check for Updates"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })()}
 
                 <div className="mt-8 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-sm">
                     {updateOptions.map((item, index) => (

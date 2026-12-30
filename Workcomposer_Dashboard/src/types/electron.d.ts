@@ -202,6 +202,92 @@ declare global {
                     message?: string | null;
                 }) => void
             ) => () => void;
+
+            // Auto-updater
+            checkForUpdates?: () => Promise<{
+                status:
+                    | "idle"
+                    | "checking"
+                    | "available"
+                    | "not-available"
+                    | "downloading"
+                    | "downloaded"
+                    | "error";
+                currentVersion?: string | null;
+                availableVersion?: string | null;
+                progress?:
+                    | {
+                        percent: number;
+                        bytesPerSecond?: number;
+                        transferred?: number;
+                        total?: number;
+                    }
+                    | number
+                    | null;
+                automaticUpdates?: boolean;
+                forceUpdates?: boolean;
+                error?: string | null;
+                manual?: boolean;
+            }>;
+
+            installUpdateNow?: () => Promise<{
+                started?: boolean;
+                downloading?: boolean;
+                error?: string;
+                state?: {
+                    status:
+                        | "idle"
+                        | "checking"
+                        | "available"
+                        | "not-available"
+                        | "downloading"
+                        | "downloaded"
+                        | "error";
+                    currentVersion?: string | null;
+                    availableVersion?: string | null;
+                    progress?:
+                        | {
+                            percent: number;
+                            bytesPerSecond?: number;
+                            transferred?: number;
+                            total?: number;
+                        }
+                        | number
+                        | null;
+                    automaticUpdates?: boolean;
+                    forceUpdates?: boolean;
+                    error?: string | null;
+                    manual?: boolean;
+                };
+            }>;
+
+            onAppUpdateState?: (
+                callback: (state: {
+                    status:
+                        | "idle"
+                        | "checking"
+                        | "available"
+                        | "not-available"
+                        | "downloading"
+                        | "downloaded"
+                        | "error";
+                    currentVersion?: string | null;
+                    availableVersion?: string | null;
+                    progress?:
+                        | {
+                            percent: number;
+                            bytesPerSecond?: number;
+                            transferred?: number;
+                            total?: number;
+                        }
+                        | number
+                        | null;
+                    automaticUpdates?: boolean;
+                    forceUpdates?: boolean;
+                    error?: string | null;
+                    manual?: boolean;
+                }) => void
+            ) => () => void;
         };
     }
 }

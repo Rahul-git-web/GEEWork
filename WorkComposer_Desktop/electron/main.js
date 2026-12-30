@@ -932,6 +932,8 @@ let autoUpdaterInitialized = false;
 let manualUpdateCheckPending = false;
 let hasRunStartupUpdateCheck = false;
 let forceUpdatePromptActive = false;
+const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
+let periodicUpdateCheckTimer = null;
 
 let appUpdateState = {
   status: "idle",
@@ -941,7 +943,23 @@ let appUpdateState = {
   automaticUpdates: true,
   forceUpdates: false,
   error: null,
+  manual: false,
 };
+
+function startPeriodicUpdateChecks() {
+  if (!app.isPackaged || periodicUpdateCheckTimer) return;
+  periodicUpdateCheckTimer = setInterval(() => {
+    if (isQuitting) return;
+    if (!appUpdateState.automaticUpdates && !appUpdateState.forceUpdates) return;
+    void checkForAppUpdates({ manual: false });
+  }, UPDATE_CHECK_INTERVAL_MS);
+}
+
+function clearPeriodicUpdateChecks() {
+  if (!periodicUpdateCheckTimer) return;
+  clearInterval(periodicUpdateCheckTimer);
+  periodicUpdateCheckTimer = null;
+}
 
 function emitAppUpdateState(patch = {}) {
   appUpdateState = {
@@ -1060,6 +1078,7 @@ function initAutoUpdater() {
       status: "checking",
       error: null,
       progress: null,
+      manual: manualUpdateCheckPending,
     });
   });
 
@@ -1102,6 +1121,7 @@ function initAutoUpdater() {
       availableVersion: info?.version || app.getVersion(),
       progress: null,
       error: null,
+      manual: false,
     });
 
     if (isManual) {
@@ -1138,6 +1158,7 @@ function initAutoUpdater() {
       availableVersion,
       progress: null,
       error: null,
+      manual: false,
     });
 
     if (appUpdateState.forceUpdates) {
@@ -1172,6 +1193,7 @@ function initAutoUpdater() {
       status: "error",
       progress: null,
       error: friendlyMessage,
+      manual: false,
     });
 
     if (isManual) {
@@ -1189,6 +1211,7 @@ async function checkForAppUpdates({ manual = false } = {}) {
     emitAppUpdateState({
       status: "idle",
       error: manual ? msg : null,
+      manual: false,
     });
     if (manual) {
       const parentWin =
@@ -1225,6 +1248,7 @@ async function checkForAppUpdates({ manual = false } = {}) {
     emitAppUpdateState({
       status: "error",
       error: friendlyMessage,
+      manual: false,
     });
     if (manual) {
       dialog.showErrorBox("Check For Updates", friendlyMessage);
@@ -3595,6 +3619,7 @@ app.whenReady().then(async () => {
   if (app.isPackaged && (appUpdateState.automaticUpdates || appUpdateState.forceUpdates)) {
     void checkForAppUpdates({ manual: false });
   }
+  startPeriodicUpdateChecks();
 
   const coldStartDeepLink = process.argv.find(
     (arg) => typeof arg === "string" && arg.startsWith("workcomposer://"),
@@ -3994,6 +4019,7 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", (event) => {
   isQuitting = true;
+  clearPeriodicUpdateChecks();
   offlineQueue.clearRetryTimer();
   durableTelemetryQueue.clearRetryTimer();
 
@@ -4018,6 +4044,7 @@ app.on("before-quit", (event) => {
 const handleProcessTermination = (signal) => {
   devLog("PROCESS TERMINATION SIGNAL:", signal);
   isQuitting = true;
+  clearPeriodicUpdateChecks();
   offlineQueue.clearRetryTimer();
   durableTelemetryQueue.clearRetryTimer();
 

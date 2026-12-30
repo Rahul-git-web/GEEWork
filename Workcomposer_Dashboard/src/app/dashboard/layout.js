@@ -12,6 +12,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Inbox from "@/app/components/Inbox";
 import socket, { joinOrganizationRoom } from "@/socket/socket";
 import OfflineBanner from "@/components/common/OfflineBanner";
+import DesktopUpdateBanner from "@/components/common/DesktopUpdateBanner";
 import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
 
 export default function DashboardLayout({ children }) {
@@ -221,6 +222,7 @@ export default function DashboardLayout({ children }) {
                   onOpenSidebar={() => setSidebarOpen(true)}
                 />
                 <OfflineBanner />
+                <DesktopUpdateBanner />
                 <main className="flex-1 overflow-y-auto bg-gray-100 dark:bg-[#090F1D] text-gray-900 dark:text-white transition-colors duration-200">
                   {children}
                 </main>
