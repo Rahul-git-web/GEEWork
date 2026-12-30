@@ -16,18 +16,14 @@ import {
   Globe2,
   KeyRound,
   Layers,
-  Menu,
   Monitor,
   Play,
   ShieldCheck,
   Square,
   WifiOff,
-  X,
 } from "lucide-react";
-import {
-  MobileResourcesAccordion,
-  ResourcesMenu,
-} from "@/components/navigation/ResourcesMenu";
+import PublicNavbar from "@/components/navigation/PublicNavbar";
+import PublicFooter from "@/components/navigation/PublicFooter";
 import WorkComposerLogo from "@/components/common/WorkComposerLogo";
 import { DESKTOP_DOWNLOAD_URL } from "@/app/docs/docsData";
 
@@ -227,7 +223,6 @@ export default function HomePage() {
     org: "01:22 PM",
     user: "06:52 PM",
   });
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mainRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -296,17 +291,6 @@ export default function HomePage() {
       window.removeEventListener("resize", onScroll);
     };
   }, []);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const syncClocks = () => {
@@ -397,148 +381,11 @@ export default function HomePage() {
       </div>
 
       {/* Navigation */}
-      <header
-        className={`sticky top-0 z-50 border-b transition-all duration-300 motion-reduce:transition-none ${
-          scrolled
-            ? "backdrop-blur-2xl bg-slate-950/92 border-slate-800/90 shadow-lg shadow-black/35"
-            : "backdrop-blur-xl bg-slate-950/75 border-slate-800/50"
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            aria-label="GEEWork Home"
-            className="inline-flex items-center min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70"
-          >
-            <WorkComposerLogo size="md" variant="dark" />
-          </Link>
-
-          <nav className="hidden lg:flex items-center gap-2 xl:gap-3 text-sm font-medium text-slate-400">
-            <a
-              href="#features"
-              className="gw-nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white"
-            >
-              Features
-            </a>
-            <a
-              href="#privacy"
-              className="gw-nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white"
-            >
-              Privacy
-            </a>
-            <a
-              href="#download"
-              className="gw-nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white"
-            >
-              Download
-            </a>
-            <div className="px-2">
-              <ResourcesMenu />
-            </div>
-            <Link
-              href="/docs"
-              className="gw-nav-pill px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white"
-            >
-              Docs
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden p-2 rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 hover:text-white transition cursor-pointer shrink-0"
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
-              aria-controls="landing-mobile-menu"
-            >
-              {mobileMenuOpen ? (
-                <X className="w-4 h-4" />
-              ) : (
-                <Menu className="w-4 h-4" />
-              )}
-            </button>
-
-            <Link
-              href="/docs"
-              className="hidden sm:inline-flex lg:hidden px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 text-sm font-medium whitespace-nowrap shrink-0 transition"
-            >
-              Docs
-            </Link>
-
-            <Link
-              href="/authenticate/login"
-              className="px-2.5 sm:px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition"
-            >
-              Sign in
-            </Link>
-
-            <Link
-              href="/authenticate/signup"
-              className="gw-btn-primary px-3 sm:px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 shadow-md shadow-indigo-600/20"
-            >
-              Sign up
-            </Link>
-          </div>
-        </div>
-
-        {mobileMenuOpen && (
-          <div
-            id="landing-mobile-menu"
-            className="lg:hidden border-t border-slate-800/70 bg-slate-950/95 px-4 sm:px-6 py-4 space-y-3"
-          >
-            <div className="flex flex-col space-y-2 text-sm font-medium text-slate-300">
-              <a
-                href="#features"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition"
-              >
-                Features
-              </a>
-              <a
-                href="#privacy"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition"
-              >
-                Privacy
-              </a>
-              <a
-                href="#download"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition"
-              >
-                Download
-              </a>
-              <Link
-                href="/docs"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition"
-              >
-                Docs
-              </Link>
-              <Link
-                href="/developer-api/docs/api-quickstart"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition"
-              >
-                Developer API
-              </Link>
-            </div>
-            <MobileResourcesAccordion onNavigate={() => setMobileMenuOpen(false)} />
-          </div>
-        )}
-
-        {/* Scroll-progress hairline */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-transparent overflow-hidden"
-        >
-          <div
-            className="h-full w-full origin-left bg-gradient-to-r from-indigo-500 via-blue-400 to-indigo-400 transition-transform duration-150 ease-out motion-reduce:transition-none"
-            style={{ transform: `scaleX(${scrollProgress})` }}
-          />
-        </div>
-      </header>
+      <PublicNavbar
+        showScrollProgress
+        scrolled={scrolled}
+        scrollProgress={scrollProgress}
+      />
 
       {/* Hero Section */}
       <section className="relative z-10 pt-14 sm:pt-20 pb-20 sm:pb-24 border-b border-slate-800/40">
@@ -1083,264 +930,7 @@ export default function HomePage() {
       </section>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-slate-800/60 py-14 bg-slate-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-12 gap-10">
-            <div className="sm:col-span-2 lg:col-span-3 space-y-4">
-              <WorkComposerLogo size="sm" variant="dark" />
-              <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
-                Automatic time tracking, optional blurred screenshots, and
-                timezone-accurate team analytics built for transparent
-                workspaces.
-              </p>
-              <p className="text-xs text-slate-500 pt-1">
-                © 2026 GEEWork. All rights reserved.
-              </p>
-            </div>
-
-            <div className="lg:col-span-3 space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Product
-              </h3>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li>
-                  <a href="#features" className="hover:text-white transition">
-                    Features
-                  </a>
-                </li>
-                <li>
-                  <Link
-                    href="/docs#tracking-modes"
-                    className="hover:text-white transition"
-                  >
-                    Work time tracking
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs#idle-tracking"
-                    className="hover:text-white transition"
-                  >
-                    Idle Time Tracking
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs#time-attendance"
-                    className="hover:text-white transition"
-                  >
-                    Track Employee Hours
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs#screenshots-activity"
-                    className="hover:text-white transition"
-                  >
-                    Screenshot Monitoring
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs#usage-productivity"
-                    className="hover:text-white transition"
-                  >
-                    App &amp; Productivity Tracking
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs#projects-tasks"
-                    className="hover:text-white transition"
-                  >
-                    Solutions
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs#how-it-works"
-                    className="hover:text-white transition"
-                  >
-                    How it works
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/authenticate/signup"
-                    className="hover:text-white transition"
-                  >
-                    Pricing
-                  </Link>
-                </li>
-                <li>
-                  <a href="#download" className="hover:text-white transition">
-                    Download
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#integrations"
-                    className="hover:text-white transition"
-                  >
-                    Slack Integration
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#integrations"
-                    className="hover:text-white transition"
-                  >
-                    Jira Integration
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Support
-              </h3>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li>
-                  <Link
-                    href="/docs#getting-started"
-                    className="hover:text-white transition"
-                  >
-                    System requirements
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/docs" className="hover:text-white transition">
-                    Help center
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="mailto:legal@workcomposer.com"
-                    className="hover:text-white transition"
-                  >
-                    Contact us
-                  </a>
-                </li>
-                <li>
-                  <Link
-                    href="/developer-api/docs/api-quickstart"
-                    className="hover:text-white transition"
-                  >
-                    API documentation
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs#privacy-troubleshooting"
-                    className="hover:text-white transition"
-                  >
-                    Guides
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Company
-              </h3>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li>
-                  <Link
-                    href="/docs#getting-started"
-                    className="hover:text-white transition"
-                  >
-                    About
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Legal
-              </h3>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li>
-                  <Link
-                    href="/legal/terms-and-conditions"
-                    className="hover:text-white transition"
-                  >
-                    Terms of Service
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/legal/privacy-policy"
-                    className="hover:text-white transition"
-                  >
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/legal/cookie-policy"
-                    className="hover:text-white transition"
-                  >
-                    Cookie Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/legal/agreements#dpa-overview"
-                    className="hover:text-white transition"
-                  >
-                    Data Processing Agreement
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/legal/privacy-policy#sharing-processors"
-                    className="hover:text-white transition"
-                  >
-                    Subprocessors
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/legal/agreements#acceptable-use"
-                    className="hover:text-white transition"
-                  >
-                    Acceptable Use Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/legal/privacy-policy#user-rights"
-                    className="hover:text-white transition"
-                  >
-                    Your Privacy Choices
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="pt-8 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <span>Windows 10/11 · v1.1.0 Desktop Agent</span>
-            <div className="flex items-center gap-5">
-              <Link
-                href="/authenticate/login"
-                className="text-slate-400 hover:text-white transition font-medium"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/authenticate/signup"
-                className="text-indigo-400 hover:text-indigo-300 transition font-semibold"
-              >
-                Start Free Trial
-              </Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </main>
   );
 }

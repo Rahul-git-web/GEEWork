@@ -6,17 +6,13 @@ import {
   BookOpen,
   ChevronRight,
   Download,
-  Menu,
   Search,
   ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
-import {
-  MobileResourcesAccordion,
-  ResourcesMenu,
-} from "@/components/navigation/ResourcesMenu";
-import WorkComposerLogo from "@/components/common/WorkComposerLogo";
+import PublicNavbar from "@/components/navigation/PublicNavbar";
+import PublicFooter from "@/components/navigation/PublicFooter";
 import {
   DESKTOP_DOWNLOAD_URL,
   DOCS_SECTIONS,
@@ -168,64 +164,11 @@ export default function DocsClient() {
       </div>
 
       {/* Top Sticky Navbar */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/85 border-b border-slate-800/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileTocOpen((prev) => !prev)}
-              className="lg:hidden p-2 rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 hover:text-white hover:border-slate-700 transition cursor-pointer shrink-0"
-              aria-label="Toggle documentation navigation"
-            >
-              {mobileTocOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-            <Link href="/" className="inline-flex items-center group min-w-0">
-              <WorkComposerLogo size="md" variant="dark" />
-            </Link>
-          </div>
-
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-sm font-medium text-slate-400">
-            <Link href="/" className="hover:text-white transition-colors">
-              Home
-            </Link>
-            <Link href="/#features" className="hover:text-white transition-colors">
-              Features
-            </Link>
-            <Link href="/#privacy" className="hover:text-white transition-colors">
-              Privacy
-            </Link>
-            <Link href="/#download" className="hover:text-white transition-colors">
-              Download
-            </Link>
-            <ResourcesMenu />
-            <Link href="/docs" className="text-white font-semibold">
-              Docs
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <Link
-              href="/authenticate/login"
-              className="px-2.5 sm:px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/authenticate/signup"
-              className="px-3 sm:px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition shadow-md shadow-indigo-600/20"
-            >
-              Sign up
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile TOC Drawer */}
-      {mobileTocOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 pt-20 bg-slate-950/90 backdrop-blur-md">
-          <div className="h-full overflow-y-auto p-6 space-y-4">
-            <MobileResourcesAccordion onNavigate={() => setMobileTocOpen(false)} />
-
+      <PublicNavbar
+        mobileMenuOpen={mobileTocOpen}
+        onMobileMenuOpenChange={setMobileTocOpen}
+        mobileDrawerExtras={
+          <>
             <div className="relative">
               <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3 pointer-events-none" />
               <input
@@ -266,9 +209,9 @@ export default function DocsClient() {
                 );
               })}
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        }
+      />
 
       {/* Main Layout */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-16">
@@ -511,33 +454,7 @@ export default function DocsClient() {
       </div>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-slate-800/60 py-12 bg-slate-950 mt-12">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          <Link href="/" className="inline-flex items-center group min-w-0">
-            <WorkComposerLogo size="xs" variant="dark" />
-          </Link>
-
-          <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-slate-400">
-            <Link href="/" className="hover:text-white transition">
-              Home
-            </Link>
-            <Link href="/#features" className="hover:text-white transition">
-              Features
-            </Link>
-            <Link href="/#privacy" className="hover:text-white transition">
-              Privacy
-            </Link>
-            <Link href="/#download" className="hover:text-white transition">
-              Download
-            </Link>
-            <Link href="/docs" className="text-white font-medium">
-              Docs
-            </Link>
-          </div>
-
-          <span className="text-xs text-slate-500">© 2026 GEEWork</span>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

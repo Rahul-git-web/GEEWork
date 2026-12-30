@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, FileText, Mail, ShieldCheck } from "lucide-react";
-import WorkComposerLogo from "@/components/common/WorkComposerLogo";
+import { FileText, Mail, ShieldCheck } from "lucide-react";
+import PublicNavbar from "@/components/navigation/PublicNavbar";
+import PublicFooter from "@/components/navigation/PublicFooter";
 import {
   LEGAL_CONTACT_EMAIL,
   LEGAL_DOCUMENTS,
@@ -27,48 +28,7 @@ export default function LegalPageShell({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-slate-950/85 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <Link
-              href="/"
-              className="flex items-center gap-2 shrink-0 hover:opacity-90 transition-opacity"
-            >
-              <WorkComposerLogo size="sm" variant="dark" />
-            </Link>
-            <span className="hidden sm:inline-block h-4 w-px bg-slate-800" />
-            <Link
-              href="/legal"
-              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white transition-colors"
-            >
-              <ShieldCheck className="h-4 w-4 text-indigo-400" />
-              Legal Center
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800/70 hover:text-white transition-colors"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Home</span>
-            </Link>
-            <Link
-              href="/authenticate/login"
-              className="hidden sm:inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium text-slate-300 hover:text-white transition-colors"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/authenticate/signup"
-              className="inline-flex items-center rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 transition-colors"
-            >
-              Start Free Trial
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicNavbar />
 
       {/* Main Content */}
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-14">
@@ -149,41 +109,8 @@ export default function LegalPageShell({
         </div>
       </div>
 
-      {/* Compact Footer */}
-      <footer className="border-t border-slate-800/60 bg-slate-950 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <span>© 2026 GEEWork. All rights reserved.</span>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/legal" className="hover:text-slate-300 transition-colors">
-              Legal Center
-            </Link>
-            <Link
-              href="/legal/privacy-policy"
-              className="hover:text-slate-300 transition-colors"
-            >
-              Privacy Policy
-            </Link>
-            <Link
-              href="/legal/terms-and-conditions"
-              className="hover:text-slate-300 transition-colors"
-            >
-              Terms &amp; Conditions
-            </Link>
-            <Link
-              href="/legal/cookie-policy"
-              className="hover:text-slate-300 transition-colors"
-            >
-              Cookie Policy
-            </Link>
-            <Link
-              href="/legal/agreements"
-              className="hover:text-slate-300 transition-colors"
-            >
-              Agreements
-            </Link>
-          </div>
-        </div>
-      </footer>
+      {/* Footer */}
+      <PublicFooter />
     </div>
   );
 }

@@ -9,18 +9,14 @@ import {
   Download,
   FileDown,
   KeyRound,
-  Menu,
   Search,
   Server,
   ShieldAlert,
   Terminal,
   X,
 } from "lucide-react";
-import {
-  MobileResourcesAccordion,
-  ResourcesMenu,
-} from "@/components/navigation/ResourcesMenu";
-import WorkComposerLogo from "@/components/common/WorkComposerLogo";
+import PublicNavbar from "@/components/navigation/PublicNavbar";
+import PublicFooter from "@/components/navigation/PublicFooter";
 import {
   API_BASE_URLS,
   API_ERROR_CODES,
@@ -129,83 +125,31 @@ export default function DeveloperApiClient() {
       </div>
 
       {/* Top Sticky Navbar */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/85 border-b border-slate-800/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden p-2 rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 hover:text-white transition cursor-pointer shrink-0"
-              aria-label="Toggle API navigation"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-            <Link href="/" className="inline-flex items-center min-w-0">
-              <WorkComposerLogo size="md" variant="dark" />
-            </Link>
+      <PublicNavbar
+        mobileMenuOpen={mobileMenuOpen}
+        onMobileMenuOpenChange={setMobileMenuOpen}
+        mobileDrawerExtras={
+          <div className="space-y-1">
+            {[
+              { label: "Quick Start", id: "quickstart" },
+              { label: "Authentication & Base URL", id: "authentication" },
+              { label: "Code Examples", id: "code-examples" },
+              { label: "Endpoint Reference", id: "endpoints" },
+              { label: "Data Export", id: "data-export" },
+              { label: "Error Reference", id: "errors" },
+            ].map((nav) => (
+              <button
+                key={nav.id}
+                type="button"
+                onClick={() => jumpTo(nav.id)}
+                className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white transition cursor-pointer"
+              >
+                {nav.label}
+              </button>
+            ))}
           </div>
-
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-sm font-medium text-slate-400">
-            <Link href="/" className="hover:text-white transition-colors">
-              Home
-            </Link>
-            <Link href="/docs" className="hover:text-white transition-colors">
-              Docs
-            </Link>
-            <ResourcesMenu />
-            <Link
-              href="/developer-api/docs/api-quickstart"
-              className="text-white font-semibold"
-            >
-              Developer API
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <Link
-              href="/authenticate/login"
-              className="px-2.5 sm:px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/authenticate/signup"
-              className="px-3 sm:px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition shadow-md shadow-indigo-600/20"
-            >
-              Sign up
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 pt-20 bg-slate-950/95 backdrop-blur-md">
-          <div className="h-full overflow-y-auto p-6 space-y-4">
-            <MobileResourcesAccordion onNavigate={() => setMobileMenuOpen(false)} />
-
-            <div className="space-y-1">
-              {[
-                { label: "Quick Start", id: "quickstart" },
-                { label: "Authentication & Base URL", id: "authentication" },
-                { label: "Code Examples", id: "code-examples" },
-                { label: "Endpoint Reference", id: "endpoints" },
-                { label: "Data Export", id: "data-export" },
-                { label: "Error Reference", id: "errors" },
-              ].map((nav) => (
-                <button
-                  key={nav.id}
-                  type="button"
-                  onClick={() => jumpTo(nav.id)}
-                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white transition cursor-pointer"
-                >
-                  {nav.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+        }
+      />
 
       {/* Main Content */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-14 space-y-10">
@@ -758,30 +702,7 @@ export default function DeveloperApiClient() {
       </div>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-slate-800/60 py-12 bg-slate-950 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          <Link href="/" className="inline-flex items-center min-w-0">
-            <WorkComposerLogo size="xs" variant="dark" />
-          </Link>
-
-          <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-slate-400">
-            <Link href="/" className="hover:text-white transition">
-              Home
-            </Link>
-            <Link href="/docs" className="hover:text-white transition">
-              Docs
-            </Link>
-            <Link
-              href="/developer-api/docs/api-quickstart"
-              className="text-white font-medium"
-            >
-              Developer API
-            </Link>
-          </div>
-
-          <span className="text-xs text-slate-500">© 2026 GEEWork</span>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }
