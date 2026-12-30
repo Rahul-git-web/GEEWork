@@ -392,7 +392,7 @@ export default function AttendanceCard({
                                                             alt={user.name}
                                                             width={48}
                                                             height={48}
-                                                            className="w-12 h-12 rounded-full object-cover shadow-sm border-2 border-white hover:ring-2 hover:ring-indigo-400 transition"
+                                                            className="w-12 h-12 aspect-square shrink-0 rounded-full object-cover object-center shadow-sm border-2 border-white hover:ring-2 hover:ring-indigo-400 transition"
                                                             unoptimized
                                                         />
                                                     </UserProfileTrigger>

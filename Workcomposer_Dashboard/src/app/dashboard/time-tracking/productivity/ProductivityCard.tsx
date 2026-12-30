@@ -15,6 +15,7 @@ import Link from "next/link";
 import ReportsModal from "../attendance/reports/ReportsModal";
 import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
 import UserProfileTrigger from "@/components/UserProfileTrigger";
+import { useDashboard } from "@/context/DashboardContext";
 
 type ProductivityCardProps = {
     report: any[];
@@ -38,6 +39,11 @@ const ProductivityCard = ({
 
     const router = useRouter();
     const desktop = useOptionalDesktop();
+    const { user: currentUser } = useDashboard();
+    const canManageSettings = Boolean(
+        currentUser?.role === "owner" ||
+        currentUser?.permissions?.includes("manage_settings")
+    );
 
     const [reportsOpen, setReportsOpen] = useState(false);
     const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -199,6 +205,10 @@ const ProductivityCard = ({
         app: any,
         current: "productive" | "neutral" | "unproductive"
     ) => {
+        if (!canManageSettings) {
+            return null;
+        }
+
         return (
             <div
                 ref={menuRef}
@@ -295,25 +305,27 @@ const ProductivityCard = ({
                             <div className="flex items-center justify-between gap-2">
                                 <h2 className="text-lg font-bold text-gray-800 dark:text-white flex-shrink-0">Productivity</h2>
                                 <div className="flex items-center gap-2 flex-shrink-0">
-                                    <button
-                                        type="button"
-                                        title="Configure"
-                                        onClick={() => {
-                                            if (desktop || (isDesktop && desktop)) {
-                                                desktop?.setActivePage("settings");
-                                                desktop?.setActiveSetting?.("productivity");
-                                                return;
-                                            }
+                                    {canManageSettings && (
+                                        <button
+                                            type="button"
+                                            title="Configure"
+                                            onClick={() => {
+                                                if (desktop || (isDesktop && desktop)) {
+                                                    desktop?.setActivePage("settings");
+                                                    desktop?.setActiveSetting?.("productivity");
+                                                    return;
+                                                }
 
-                                            router.push(
-                                                "/dashboard/settings/time-tracking/productivity"
-                                            );
-                                        }}
-                                        className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-[#1E293B] border border-gray-300 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-[#273549] transition-colors shadow-sm cursor-pointer"
-                                    >
-                                        <FiSettings className="h-4 w-4" />
-                                        Configure
-                                    </button>
+                                                router.push(
+                                                    "/dashboard/settings/time-tracking/productivity"
+                                                );
+                                            }}
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-[#1E293B] border border-gray-300 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-[#273549] transition-colors shadow-sm cursor-pointer"
+                                        >
+                                            <FiSettings className="h-4 w-4" />
+                                            Configure
+                                        </button>
+                                    )}
                                     <button
                                         title="Export"
                                         onClick={() => setReportsOpen(true)}
@@ -365,7 +377,7 @@ const ProductivityCard = ({
                                                                     alt={user.name}
                                                                     width={48}
                                                                     height={48}
-                                                                    className="rounded-full object-cover ring-2 ring-white dark:ring-slate-700 shadow-md hover:ring-indigo-400 transition"
+                                                                    className="w-12 h-12 aspect-square shrink-0 rounded-full object-cover object-center ring-2 ring-white dark:ring-slate-700 shadow-md hover:ring-indigo-400 transition"
                                                                     unoptimized
                                                                 />
                                                             </UserProfileTrigger>

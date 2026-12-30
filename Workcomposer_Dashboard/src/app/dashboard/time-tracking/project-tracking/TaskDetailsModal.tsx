@@ -105,7 +105,7 @@ const TaskDetailsModal = ({
                                                                 <img
                                                                     src={item.user.avatar || "/avatar.png"}
                                                                     alt={item.user.firstName}
-                                                                    className="w-8 h-8 rounded-full object-cover border border-gray-200 dark:border-slate-700"
+                                                                    className="w-8 h-8 aspect-square shrink-0 rounded-full object-cover object-center border border-gray-200 dark:border-slate-700"
                                                                 />
 
                                                                 <span className="font-medium text-gray-900 dark:text-slate-200">

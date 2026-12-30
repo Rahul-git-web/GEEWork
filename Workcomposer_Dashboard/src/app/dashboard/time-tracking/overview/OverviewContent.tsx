@@ -850,7 +850,7 @@ export default function OverviewContent({
                       {/* 1. Person */}
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="flex-shrink-0">
-                          <div className="relative w-10 h-10">
+                          <div className="relative w-10 h-10 aspect-square shrink-0">
                             <div
                               className={`absolute inset-0 rounded-full p-0.5 ${isItemTracking
                                 ? "bg-gradient-to-tr from-emerald-400 to-emerald-600 animate-pulse"
@@ -876,7 +876,7 @@ export default function OverviewContent({
                                     alt={item.name}
                                     fill
                                     unoptimized
-                                    className="cursor-pointer rounded-full object-cover shadow-2xs"
+                                    className="cursor-pointer rounded-full object-cover object-center shadow-2xs"
                                   />
                                 ) : (
                                   <div className="h-full w-full cursor-pointer rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-2xs">
@@ -1063,16 +1063,16 @@ export default function OverviewContent({
                               avatar: item.avatar,
                             }}
                             trackingStatus={rowTrackingStatus}
-                            className="block relative"
+                            className="block relative shrink-0"
                           >
-                            <div className="relative w-10 h-10 rounded-full overflow-hidden bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">
+                            <div className="relative w-10 h-10 aspect-square shrink-0 rounded-full overflow-hidden bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">
                               {item.avatar?.trim() ? (
                                 <Image
                                   src={item.avatar}
                                   alt={item.name}
                                   fill
                                   unoptimized
-                                  className="object-cover"
+                                  className="object-cover object-center"
                                 />
                               ) : (
                                 item.name?.charAt(0).toUpperCase()

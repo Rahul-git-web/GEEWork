@@ -335,10 +335,10 @@ export default function ScreenshotModal({
                                         width={32}
                                         height={32}
                                         unoptimized
-                                        className="mr-3 h-8 w-8 shrink-0 rounded-full object-cover shadow-sm"
+                                        className="mr-3 h-8 w-8 aspect-square shrink-0 rounded-full object-cover object-center shadow-sm"
                                     />
                                 ) : (
-                                    <div className="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 font-semibold text-indigo-700 dark:text-indigo-300">
+                                    <div className="mr-3 flex h-8 w-8 aspect-square shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 font-semibold text-indigo-700 dark:text-indigo-300">
                                         {user.firstName
                                             ?.charAt(0)
                                             .toUpperCase() || "U"}

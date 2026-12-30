@@ -293,10 +293,10 @@ export default function WebAppUsageCard({
                               <img
                                 src={user.avatar}
                                 alt={`${user.firstName} ${user.lastName}`}
-                                className="w-12 h-12 rounded-full object-cover hover:ring-2 hover:ring-indigo-400 transition"
+                                className="w-12 h-12 aspect-square shrink-0 rounded-full object-cover object-center hover:ring-2 hover:ring-indigo-400 transition"
                               />
                             ) : (
-                              <div className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white font-semibold hover:ring-2 hover:ring-indigo-400 transition">
+                              <div className="w-12 h-12 aspect-square shrink-0 rounded-full bg-indigo-500 flex items-center justify-center text-white font-semibold hover:ring-2 hover:ring-indigo-400 transition">
                                 {user.firstName?.charAt(0)}
                               </div>
                             )}

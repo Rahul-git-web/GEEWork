@@ -801,10 +801,10 @@ export default function ScreenshotsCard({
                           <img
                             src={user.avatar}
                             alt={`${user.firstName} ${user.lastName}`}
-                            className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-slate-800"
+                            className="h-8 w-8 aspect-square shrink-0 rounded-full object-cover object-center ring-2 ring-white dark:ring-slate-800"
                           />
                         ) : (
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                          <div className="flex h-8 w-8 aspect-square shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                             {user.firstName?.charAt(0).toUpperCase() || "U"}
                             {user.lastName?.charAt(0).toUpperCase() || ""}
                           </div>
@@ -1009,10 +1009,10 @@ export default function ScreenshotsCard({
                         <img
                           src={user.avatar}
                           alt={`${user.firstName} ${user.lastName}`}
-                          className="h-10 w-10 shrink-0 rounded-full object-cover"
+                          className="h-10 w-10 aspect-square shrink-0 rounded-full object-cover object-center"
                         />
                       ) : (
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+                        <div className="flex h-10 w-10 aspect-square shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
                           {user.firstName?.charAt(0).toUpperCase() || "U"}
                           {user.lastName?.charAt(0).toUpperCase() || ""}
                         </div>

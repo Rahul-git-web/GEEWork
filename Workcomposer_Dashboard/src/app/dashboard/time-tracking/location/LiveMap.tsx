@@ -55,7 +55,7 @@ const createAvatarIcon = (avatar: string, initials: string) =>
             </div>
         `
             : `
-            <div class="avatar-marker" style="background:#4f46e5;color:#ffffff;font-weight:700;font-size:13px;">
+            <div class="avatar-marker" style="background:#4f46e5;color:#ffffff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">
                 <span>${escapeHtml(initials)}</span>
             </div>
         `,
@@ -280,10 +280,10 @@ const UserLocationMarker = memo(function UserLocationMarker({
                                 <img
                                     src={location.user.avatar}
                                     alt={`${location.user?.firstName || ""} ${location.user?.lastName || ""}`.trim() || "Employee"}
-                                    className="w-9 h-9 rounded-full object-cover ring-2 ring-blue-500/20 dark:ring-blue-400/30 shrink-0"
+                                    className="w-9 h-9 aspect-square rounded-full object-cover object-center ring-2 ring-blue-500/20 dark:ring-blue-400/30 shrink-0"
                                 />
                             ) : (
-                                <div className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold ring-2 ring-blue-500/20 dark:ring-blue-400/30 shrink-0">
+                                <div className="w-9 h-9 aspect-square rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold ring-2 ring-blue-500/20 dark:ring-blue-400/30 shrink-0">
                                     {getUserInitials(location.user)}
                                 </div>
                             )}
