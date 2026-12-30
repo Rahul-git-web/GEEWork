@@ -20,6 +20,7 @@ import verifyEmailTemplate from "../templates/veifyEmailTemplate.js";
 import { resolveAppBaseUrl } from "../utils/emailSanitizer.js";
 import { validatePasswordStrength } from "../utils/passwordPolicy.js";
 import { getAvatarUrl } from "../utils/avatar.js";
+import { isDeviceFresh } from "../utils/trackingFreshness.js";
 import {
   auditSettingsChanged,
   auditUserCreated,
@@ -1220,9 +1221,7 @@ export const getUserProfile = async (req, res) => {
 
       // If active timer was not found, check whether any registered device is online and actively tracking
       if (!isTracking && Array.isArray(userObj.devices)) {
-        isTracking = userObj.devices.some(
-          (d) => d.isOnline === true && d.isTracking === true
-        );
+        isTracking = userObj.devices.some((d) => isDeviceFresh(d));
       }
     } catch (timerErr) {
       console.error("Failed to resolve active timer in getUserProfile:", timerErr);

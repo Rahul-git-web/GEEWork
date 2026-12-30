@@ -32,6 +32,10 @@ import { generateTimeTrackingCSV } from "../services/reportExport.service.js";
 import { runTransaction } from "../db/transaction.js";
 import { normalizeId } from "../security/effectiveAuthContext.js";
 import {
+  isDeviceFresh,
+  isDeviceOnlineFresh,
+} from "../utils/trackingFreshness.js";
+import {
   computeWeightedIntervalEffort,
   isActivityIntervalActive,
   computeCanonicalBucketScore,
@@ -1073,14 +1077,13 @@ export const getOverviewData = async (req, res) => {
           : null;
 
         const isTrackingNow =
-          user.devices?.some(
-            (device) => device.isOnline === true && device.isTracking === true,
-          ) ||
+          user.devices?.some((device) => isDeviceFresh(device)) ||
           sessions.some((s) => s.type === "work" && !s.endTime) ||
           Boolean(activeTimer?.startTime);
 
         const isOnline = Boolean(
-          user.devices?.some((device) => device.isOnline === true) || isTrackingNow
+          user.devices?.some((device) => isDeviceOnlineFresh(device)) ||
+            isTrackingNow
         );
 
         const userShots = screenshotsByUser.get(userId) || [];

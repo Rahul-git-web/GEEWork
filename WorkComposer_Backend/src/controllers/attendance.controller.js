@@ -29,6 +29,7 @@ import { generateDailyWorkReport } from "../services/dailyReport.service.js";
 import { sendDailyWorkReportEmail } from "../services/dailyWorkReportEmail.service.js";
 import { generateTeamDayObservations } from "../services/teamDayIntelligence.service.js";
 import { normalizeId } from "../security/effectiveAuthContext.js";
+import { isDeviceFresh } from "../utils/trackingFreshness.js";
 import { computeCanonicalDailyActivity } from "./activity.controller.js";
 
 const formatTime = (seconds) => {
@@ -633,9 +634,7 @@ export const getAttendanceData = async (req, res) => {
           (s) => s.type === "work" && !s.endTime,
         );
         const hasDeviceTracking = Boolean(
-          user.devices?.some(
-            (device) => device.isOnline === true && device.isTracking === true,
-          ),
+          user.devices?.some((device) => isDeviceFresh(device)),
         );
         const isTracking =
           hasRunningTimer || hasOpenWorkSession || hasDeviceTracking;

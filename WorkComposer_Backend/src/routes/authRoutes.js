@@ -27,6 +27,7 @@ import { resolveEffectiveAuthContext, normalizeId } from "../security/effectiveA
 import Role from "../models/role.model.js";
 import { timerRepository } from "../db/repositories/timer.repository.js";
 import { sessionRepository } from "../db/repositories/session.repository.js";
+import { isDeviceFresh } from "../utils/trackingFreshness.js";
 import {
   authBurstLimiter,
   loginIpLimiter,
@@ -147,7 +148,7 @@ router.get("/me", protect, async (req, res) => {
 
     const hasDeviceTracking = Boolean(
       Array.isArray(userObj.devices) &&
-        userObj.devices.some((d) => d.isOnline === true && d.isTracking === true),
+        userObj.devices.some((d) => isDeviceFresh(d)),
     );
     const isTracking = hasRunningTimer || hasOpenWorkSession || hasDeviceTracking;
     const isOnBreak = Boolean(userObj.breakStartTime && !isTracking);

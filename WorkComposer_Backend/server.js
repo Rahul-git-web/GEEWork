@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import { startSyncJobs } from "./src/jobs/sync.job.js";
+import { startStaleTrackingJob } from "./src/jobs/staleTracking.job.js";
 import { startDailySummaryScheduler } from "./src/services/dailySummary.scheduler.js";
 import { startWeeklySummaryScheduler } from "./src/services/weeklySummary.scheduler.js";
 import { startTrackingNotificationScheduler } from "./src/services/trackingNotification.scheduler.js";
@@ -35,6 +36,7 @@ server.listen(PORT, "0.0.0.0", () => {
   startDailySummaryScheduler();
   startWeeklySummaryScheduler();
   startTrackingNotificationScheduler();
+  startStaleTrackingJob();
 });
 
 const gracefulShutdown = async (signal) => {
