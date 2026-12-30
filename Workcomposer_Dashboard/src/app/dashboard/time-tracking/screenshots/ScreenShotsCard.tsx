@@ -15,6 +15,7 @@ import ScreenshotModal from './ScreenshotModal';
 import { useEffect, useState } from 'react';
 import API from '@/api';
 import ScreenshotDetailsModal from './ScreenshotDetailsModal';
+import EmptyRangeBanner from '@/components/time-tracking/EmptyRangeBanner';
 
 type Props = {
   screenshots: any[];
@@ -714,6 +715,15 @@ export default function ScreenshotsCard({
           </div>
         )}
       </div>
+
+      {(screenshots.length === 0 || (captureFilter === "captured" && finalUsers.length === 0)) && (
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <EmptyRangeBanner
+            message="Not seeing any screenshots? Activity may have been captured on other days."
+            className="mb-0"
+          />
+        </div>
+      )}
 
       {/* Cards */}
       {view === "gallery" ? (

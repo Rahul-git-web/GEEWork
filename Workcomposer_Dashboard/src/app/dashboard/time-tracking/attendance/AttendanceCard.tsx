@@ -20,6 +20,7 @@ import {
     getTimelineSegmentsForDay,
     clampSessionsToDay,
 } from "@/utils/attendanceTimeline";
+import EmptyRangeBanner from "@/components/time-tracking/EmptyRangeBanner";
 
 type Props = {
     reportRange: {
@@ -74,7 +75,6 @@ export default function AttendanceCard({
 
     const timezone = useAppTimezone();
 
-    const [showBanner, setShowBanner] = useState(true);
     const [showDetailsModal, setShowDetailsModal] =
         useState(false);
 
@@ -102,6 +102,13 @@ export default function AttendanceCard({
 
         return () => window.clearInterval(intervalId);
     }, [hasActiveSession]);
+
+    const hasNoAttendanceData = !users?.some(
+        (u) =>
+            (u.sessions?.length ?? 0) > 0 ||
+            (u.workSeconds ?? 0) > 0 ||
+            (u.breakSeconds ?? 0) > 0
+    );
 
     const isSingleDay =
         reportRange.type === "Day" ||
@@ -307,16 +314,12 @@ export default function AttendanceCard({
                     <div className="px-4 py-5 sm:px-6">
 
                         <div>
-                            {showBanner && (
-                                <div data-test="no-activity-banner" className="mb-4 rounded-lg border border-indigo-100 dark:border-indigo-900/50 bg-indigo-50/60 dark:bg-indigo-950/30 px-4 py-3 text-center sm:flex sm:items-center sm:justify-between sm:gap-4 sm:text-left">
-                                    <p className="text-sm text-gray-700 dark:text-gray-300">
-                                        <span className="font-semibold">Not seeing your team&#39;s attendance?{" "}</span>
-                                        They may have tracked on other days.
-                                    </p>
-                                    <div className="mt-3 flex flex-col gap-2 sm:mt-0 sm:flex-row sm:flex-shrink-0">
-
-                                    </div>
-                                </div>
+                            {hasNoAttendanceData && (
+                                <EmptyRangeBanner
+                                    dataTest="no-activity-banner"
+                                    message="Not seeing your team's attendance? They may have tracked on other days."
+                                    className="mb-4"
+                                />
                             )}
 
 

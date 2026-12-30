@@ -16,6 +16,7 @@ import ReportsModal from "../attendance/reports/ReportsModal";
 import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
 import UserProfileTrigger from "@/components/UserProfileTrigger";
 import { useDashboard } from "@/context/DashboardContext";
+import EmptyRangeBanner from "@/components/time-tracking/EmptyRangeBanner";
 
 type ProductivityCardProps = {
     report: any[];
@@ -44,6 +45,16 @@ const ProductivityCard = ({
         currentUser?.role === "owner" ||
         currentUser?.permissions?.includes("manage_settings")
     );
+    const hasNoProductivityData =
+        !Array.isArray(report) ||
+        report.length === 0 ||
+        report.every(
+            (u: any) =>
+                (u?.productiveApps?.length ?? 0) +
+                    (u?.neutralApps?.length ?? 0) +
+                    (u?.unproductiveApps?.length ?? 0) ===
+                0
+        );
 
     const [reportsOpen, setReportsOpen] = useState(false);
     const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -339,6 +350,12 @@ const ProductivityCard = ({
                         </div>
 
                         <div className="px-6 py-6 sm:px-8">
+                            {hasNoProductivityData && (
+                                <EmptyRangeBanner
+                                    message="Not seeing any productivity data? Apps may have been tracked on other days."
+                                    className="mb-4"
+                                />
+                            )}
 
                             <div className="space-y-4">
                                 {report.map((user) => {

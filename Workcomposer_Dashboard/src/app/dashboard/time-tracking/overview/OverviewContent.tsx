@@ -18,6 +18,7 @@ import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
 import UserProfileTrigger from "@/components/UserProfileTrigger";
 import { isTeamReportAccess } from "@/utils/reportAccess";
 import toast from "react-hot-toast";
+import EmptyRangeBanner from "@/components/time-tracking/EmptyRangeBanner";
 
 export type ActivityTrendBucket = {
   key: string;
@@ -675,32 +676,16 @@ export default function OverviewContent({
             </div>
           )}
 
-          {/* Zero-Data Helper Banner (Team View Only) */}
-          {isTeamReport && !loading && !error && totalWorkedSeconds === 0 && (
-            <div className="mb-5 p-4 rounded-2xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/70 dark:bg-blue-950/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-2.5">
-                <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
-                <span className="text-xs sm:text-sm font-medium text-blue-900 dark:text-blue-200">
-                  Not seeing your team&apos;s tracked time? They may have tracked on other days.
-                </span>
-              </div>
-              <div className="flex items-center gap-2 self-start sm:self-auto flex-shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleApplyQuickRange(7)}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white dark:bg-[#1E293B] text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shadow-2xs hover:bg-indigo-50 dark:hover:bg-indigo-900/40 transition-colors cursor-pointer"
-                >
-                  View last 7 days
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleApplyQuickRange(30)}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white dark:bg-[#1E293B] text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shadow-2xs hover:bg-indigo-50 dark:hover:bg-indigo-900/40 transition-colors cursor-pointer"
-                >
-                  View last 30 days
-                </button>
-              </div>
-            </div>
+          {/* Zero-Data Helper Banner */}
+          {!loading && !error && totalWorkedSeconds === 0 && (
+            <EmptyRangeBanner
+              message={
+                isTeamReport
+                  ? "Not seeing your team's tracked time? They may have tracked on other days."
+                  : "Not seeing your tracked time? You may have tracked on other days."
+              }
+              onSelectRange={handleApplyQuickRange}
+            />
           )}
 
           {/* 9-Column Table Container */}

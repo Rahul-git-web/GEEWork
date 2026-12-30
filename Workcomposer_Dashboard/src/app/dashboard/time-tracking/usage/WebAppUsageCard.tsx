@@ -13,6 +13,7 @@ import ReportsModal from "../attendance/reports/ReportsModal";
 import UserProfileTrigger from "@/components/UserProfileTrigger";
 import { formatDateForApi } from "@/utils/appTimezone";
 import { useAppTimezone } from "@/hooks/useAppTimezone";
+import EmptyRangeBanner from "@/components/time-tracking/EmptyRangeBanner";
 
 type Props = {
   usageData: any[];
@@ -88,6 +89,17 @@ export default function WebAppUsageCard({
           (app: any) => (app.name || "").trim().toLowerCase() === normalizedSearchApp
         )
       );
+
+  const hasNoUsageData =
+    !Array.isArray(filteredUsageData) ||
+    filteredUsageData.length === 0 ||
+    filteredUsageData.every((u: any) => {
+      const apps = Array.isArray(u?.apps) ? u.apps : [];
+      if (apps.length === 0) return true;
+      return apps.every(
+        (a: any) => Number(a?.duration ?? a?.totalSeconds ?? a?.seconds ?? 0) === 0
+      );
+    });
 
   const activeFullListUser = selectedFullListUser
     ? usageData.find(
@@ -242,6 +254,12 @@ export default function WebAppUsageCard({
           </div>
 
           <div className='px-6 py-6 sm:px-8'>
+            {hasNoUsageData && (
+              <EmptyRangeBanner
+                message="Not seeing any app usage data? Apps may have been tracked on other days."
+                className="mb-4"
+              />
+            )}
             {filteredUsageData.length === 0 ? (
 
               <div className="py-20 text-center">

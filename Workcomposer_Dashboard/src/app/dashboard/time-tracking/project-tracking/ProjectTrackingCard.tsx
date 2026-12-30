@@ -8,6 +8,7 @@ import API from "@/api";
 import ReportsModal from '../attendance/reports/ReportsModal';
 import { formatDateForApi } from "@/utils/appTimezone";
 import { useAppTimezone } from "@/hooks/useAppTimezone";
+import EmptyRangeBanner from "@/components/time-tracking/EmptyRangeBanner";
 
 type ProjectTrackingCardProps = {
     trackingData: any[];
@@ -28,6 +29,11 @@ const ProjectTrackingCard = ({
     const timezone = propTimezone || defaultTimezone;
 
     const [selectedProject, setSelectedProject] = useState<any>(null);
+    const hasNoProjectTrackingData =
+        !selectedProject &&
+        (!Array.isArray(trackingData) ||
+            trackingData.length === 0 ||
+            trackingData.every((p: any) => Number(p?.totalSeconds ?? 0) === 0));
     const [showReportsModal, setShowReportsModal] = useState(false);
     const [reportType, setReportType] = useState<"user" | "project" | null>(null);
 
@@ -142,6 +148,12 @@ const ProjectTrackingCard = ({
                     ) : (
 
                         <div className='px-6 py-6 sm:px-8'>
+                            {hasNoProjectTrackingData && (
+                                <EmptyRangeBanner
+                                    message="Not seeing any project tracking data? Time may have been logged on other days."
+                                    className="mb-4"
+                                />
+                            )}
                             <div className='divide-y divide-gray-200 dark:divide-[#22324D] overflow-hidden bg-white dark:bg-[#0F172A]'>
                                 <div className='px-3 py-2 sm:px-5 bg-white dark:bg-[#0F172A] shadow-sm border-b border-gray-200 dark:border-[#22324D]'>
                                     <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2'>
