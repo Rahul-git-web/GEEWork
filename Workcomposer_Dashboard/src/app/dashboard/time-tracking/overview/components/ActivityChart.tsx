@@ -65,7 +65,7 @@ export default function ActivityChart({
     const isDark = effectiveTheme === "dark";
 
     return (
-        <div className="h-52 sm:h-64 lg:h-full w-full min-w-0">
+        <div className="h-full w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                     data={data}

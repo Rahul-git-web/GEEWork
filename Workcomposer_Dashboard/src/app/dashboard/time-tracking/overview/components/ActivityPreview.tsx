@@ -216,7 +216,9 @@ export default function ActivityPreview({
                 <div
                     className="
                         relative
-                        h-[90px]
+                        h-[140px]
+                        sm:h-[160px]
+                        lg:h-[90px]
                         min-h-0
                         w-full
                         min-w-0
