@@ -64,11 +64,13 @@ export default function TimeTrackingLayout({
     });
     const [refreshKey, setRefreshKey] = useState(0);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
 
         setRefreshKey((prev) => prev + 1);
+        setLastSyncedAt(new Date());
 
         // Small delay so the refresh animation is visible
         await new Promise((resolve) => setTimeout(resolve, 500));
@@ -81,6 +83,7 @@ export default function TimeTrackingLayout({
             try {
                 const { data } = await API.get("/users");
                 setUsers(Array.isArray(data) ? data : []);
+                setLastSyncedAt(new Date());
             } catch (err: any) {
                 if (err?.response?.status === 403 && user) {
                     // For employees (role: "user"), /api/users is restricted by RBAC.
@@ -136,6 +139,9 @@ export default function TimeTrackingLayout({
                 refreshKey,
                 isRefreshing,
                 handleRefresh,
+
+                lastSyncedAt,
+                setLastSyncedAt,
             }}
         >
             <div className="px-4 sm:px-6 lg:px-8">
@@ -158,6 +164,7 @@ export default function TimeTrackingLayout({
                         setOrder={setOrder}
                         onRefresh={handleRefresh}
                         isRefreshing={isRefreshing}
+                        lastSyncedAt={lastSyncedAt}
                     />
                 )}
                 {children}

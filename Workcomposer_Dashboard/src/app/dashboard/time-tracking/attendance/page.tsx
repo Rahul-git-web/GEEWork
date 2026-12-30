@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import API from "@/api";
 import AttendanceCard from "./AttendanceCard";
 import { useTimeTracking } from "@/context/TimeTrackingContext";
@@ -18,11 +18,13 @@ export default function Page() {
         refreshKey,
         isRefreshing,
         timezone,
+        setLastSyncedAt,
     } = useTimeTracking();
 
     const [users, setUsers] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [allUsers, setAllUsers] = useState<any[]>([]);
+    const requestIdRef = useRef(0);
 
     useEffect(() => {
         const fetchAllUsers = async () => {
@@ -37,10 +39,15 @@ export default function Page() {
         fetchAllUsers();
     }, []);
 
-    useEffect(() => {
-        const fetchAttendance = async () => {
+    const fetchAttendance = useCallback(
+        async (options?: { silent?: boolean }) => {
+            const silent = Boolean(options?.silent);
+            const requestId = ++requestIdRef.current;
+
             try {
-                setLoading(true);
+                if (!silent) {
+                    setLoading(true);
+                }
 
                 const startDate = formatDateForApi(
                     reportRange.startDate,
@@ -86,26 +93,52 @@ export default function Page() {
                     }
                 );
 
-                setUsers(Array.isArray(data) ? data : []);
-            } catch (error: any) {
-                setUsers([]);
-            } finally {
-                setLoading(false);
-            }
-        };
+                if (requestId !== requestIdRef.current) return;
 
-        fetchAttendance();
-    }, [
-        reportRange.startDate,
-        reportRange.endDate,
-        reportRange.type,
-        selectedUsers,
-        selectedTeams,
-        sortBy,
-        order,
-        refreshKey,
-        timezone
-    ]);
+                setUsers(Array.isArray(data) ? data : []);
+                setLastSyncedAt?.(new Date());
+            } catch (error: any) {
+                if (requestId !== requestIdRef.current) return;
+                if (!silent) {
+                    setUsers([]);
+                }
+            } finally {
+                if (!silent && requestId === requestIdRef.current) {
+                    setLoading(false);
+                }
+            }
+        },
+        [
+            reportRange.startDate,
+            reportRange.endDate,
+            selectedUsers,
+            selectedTeams,
+            sortBy,
+            order,
+            timezone,
+            setLastSyncedAt,
+        ]
+    );
+
+    useEffect(() => {
+        void fetchAttendance({ silent: false });
+    }, [fetchAttendance, reportRange.type, refreshKey]);
+
+    const todayStr = formatDateForApi(new Date(), timezone);
+    const startDateStr = formatDateForApi(reportRange.startDate, timezone);
+    const endDateStr = formatDateForApi(reportRange.endDate, timezone);
+    const isViewingToday =
+        startDateStr === todayStr && endDateStr === todayStr;
+
+    useEffect(() => {
+        if (!isViewingToday) return;
+
+        const intervalId = window.setInterval(() => {
+            void fetchAttendance({ silent: true });
+        }, 60_000);
+
+        return () => window.clearInterval(intervalId);
+    }, [isViewingToday, fetchAttendance]);
 
     return (
         <>

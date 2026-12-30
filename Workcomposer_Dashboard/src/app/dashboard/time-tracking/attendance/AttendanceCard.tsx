@@ -4,7 +4,7 @@ import Image from "next/image";
 import { FiDownload } from "react-icons/fi";
 import { LuClock3 } from "react-icons/lu";
 import { IoIosPause } from "react-icons/io";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import API from "@/api";
 import UserProfileTrigger from "@/components/UserProfileTrigger";
 import SessionDetailsModal from "./SessionDetailsModal";
@@ -33,6 +33,8 @@ type Props = {
         avatar?: string;
         workTime: string;
         breakTime: string;
+        workSeconds?: number;
+        breakSeconds?: number;
         startTime: string;
         finishTime: string;
         sessionsCount: number;
@@ -40,7 +42,7 @@ type Props = {
 
         sessions: {
             startTime: string;
-            endTime: string;
+            endTime?: string | null;
             duration: number;
             type: "work" | "break" | "not-tracked";
         }[];
@@ -84,6 +86,22 @@ export default function AttendanceCard({
 
     const [showReports, setShowReports] =
         useState(false);
+
+    const hasActiveSession = users.some((u) =>
+        (u.sessions || []).some((s) => !s.endTime)
+    );
+
+    const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+    useEffect(() => {
+        if (!hasActiveSession) return;
+
+        const intervalId = window.setInterval(() => {
+            setNowMs(Date.now());
+        }, 30_000);
+
+        return () => window.clearInterval(intervalId);
+    }, [hasActiveSession]);
 
     const isSingleDay =
         reportRange.type === "Day" ||
@@ -306,17 +324,6 @@ export default function AttendanceCard({
 
                                 const filteredSessions = user.sessions || [];
 
-                                const workSeconds = filteredSessions
-                                    .filter((s) => s.type === "work")
-                                    .reduce((total, s) => total + (s.duration || 0), 0);
-
-                                const breakSeconds = filteredSessions
-                                    .filter((s) => s.type === "break")
-                                    .reduce(
-                                        (total, s) => total + (s.duration || 0),
-                                        0
-                                    );
-
                                 const userTimezone = user.timezone || timezone;
 
                                 const sortedSessions = [...filteredSessions].sort(
@@ -334,8 +341,33 @@ export default function AttendanceCard({
                                 const segments = getTimelineSegmentsForDay(
                                     filteredSessions,
                                     targetDay,
-                                    userTimezone
+                                    userTimezone,
+                                    { evalNow: new Date(nowMs) }
                                 );
+
+                                const segmentWorkSeconds = segments
+                                    .filter((s) => s.type === "work")
+                                    .reduce((total, s) => total + (s.duration || 0), 0);
+
+                                const segmentBreakSeconds = segments
+                                    .filter((s) => s.type === "break")
+                                    .reduce((total, s) => total + (s.duration || 0), 0);
+
+                                const workSeconds = isSingleDay
+                                    ? (segments.length > 0
+                                        ? segmentWorkSeconds
+                                        : (user.workSeconds ?? 0))
+                                    : (user.workSeconds ?? filteredSessions
+                                        .filter((s) => s.type === "work")
+                                        .reduce((total, s) => total + (s.duration || 0), 0));
+
+                                const breakSeconds = isSingleDay
+                                    ? (segments.length > 0
+                                        ? segmentBreakSeconds
+                                        : (user.breakSeconds ?? 0))
+                                    : (user.breakSeconds ?? filteredSessions
+                                        .filter((s) => s.type === "break")
+                                        .reduce((total, s) => total + (s.duration || 0), 0));
 
                                 return (
 
@@ -449,7 +481,10 @@ export default function AttendanceCard({
                                                     {segments.map((segment, index) => (
                                                         <div
                                                             key={index}
-                                                            className="group absolute top-0 h-full cursor-pointer"
+                                                            className={`group absolute top-0 h-full ${segment.type === "work"
+                                                                ? "cursor-pointer"
+                                                                : "cursor-default"
+                                                                }`}
                                                             onClick={() => {
 
                                                                 if (segment.type === "break") return;
@@ -488,7 +523,7 @@ export default function AttendanceCard({
                                                                     {segment.start} - {segment.end}
                                                                 </div>
 
-                                                                {segment.type !== "break" && (
+                                                                {segment.type === "work" && (
                                                                     <div className="text-xs text-slate-400 mt-1">
                                                                         Click to view details
                                                                     </div>

@@ -42,7 +42,7 @@ type Props = {
 
   onRefresh: () => Promise<void>;
   isRefreshing: boolean;
-  lastSyncedAt?: Date;
+  lastSyncedAt?: Date | null | undefined;
 };
 
 export default function OverviewHeader({
@@ -161,6 +161,8 @@ export default function OverviewHeader({
       );
   }, []);
 
+  const resolvedLastSyncedAt = lastSyncedAt ?? timeTrackingContext?.lastSyncedAt ?? null;
+
   return (
     <div
       ref={containerRef}
@@ -170,7 +172,7 @@ export default function OverviewHeader({
       <div className="mt-2 sm:mt-3 mb-2 flex flex-col items-start gap-1 text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 sm:flex-row sm:items-center sm:justify-end sm:gap-2 px-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full">
           <span className="sm:whitespace-nowrap">
-            Last synced: {formatDateTime(lastSyncedAt || new Date())}
+            Last synced: {resolvedLastSyncedAt ? formatDateTime(resolvedLastSyncedAt) : "—"}
           </span>
           <span className="hidden sm:inline">•</span>
           <span className="sm:whitespace-nowrap break-words max-w-full" title={effectiveTimezone}>

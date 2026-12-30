@@ -34,6 +34,9 @@ type TimeTrackingContextType = {
     isRefreshing: boolean;
     handleRefresh: () => Promise<void>;
 
+    lastSyncedAt?: Date | null;
+    setLastSyncedAt?: React.Dispatch<React.SetStateAction<Date | null>>;
+
     sortBy: string;
     setSortBy: React.Dispatch<React.SetStateAction<string>>;
 
