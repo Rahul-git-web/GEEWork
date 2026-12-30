@@ -3092,12 +3092,12 @@ function createIdleWindow() {
   devLog("CREATE IDLE WINDOW CALLED");
 
   idleWindow = new BrowserWindow({
-    width: 436,
-    height: 296,
-    minWidth: 436,
-    maxWidth: 436,
-    minHeight: 296,
-    maxHeight: 296,
+    width: 560,
+    height: 560,
+    minWidth: 560,
+    maxWidth: 560,
+    minHeight: 560,
+    maxHeight: 560,
     useContentSize: true,
     frame: false,
     thickFrame: false,
