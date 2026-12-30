@@ -1,169 +1,170 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import WorkComposerLogo from "@/components/common/WorkComposerLogo";
 
 const IDLE_WARNING_SECONDS = 30;
+const RING_RADIUS = 26;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export default function IdlePage() {
-    const [countdown, setCountdown] = useState(IDLE_WARNING_SECONDS);
+  const [countdown, setCountdown] = useState(IDLE_WARNING_SECONDS);
 
-    const progressColor =
-        countdown <= 5
-            ? "#EF4444"      // Red
-            : countdown <= 10
-                ? "#F97316"  // Orange
-                : "#FACC15"; // Yellow
+  const clampedSeconds = Math.max(0, Math.min(IDLE_WARNING_SECONDS, countdown));
+  const progressRatio = clampedSeconds / IDLE_WARNING_SECONDS;
+  const strokeOffset = RING_CIRCUMFERENCE * (1 - progressRatio);
 
-    const glowClass =
-        countdown <= 5
-            ? "drop-shadow-[0_0_14px_rgba(239,68,68,.9)] animate-pulse"
-            : countdown <= 10
-                ? "drop-shadow-[0_0_12px_rgba(249,115,22,.8)]"
-                : "drop-shadow-[0_0_10px_rgba(250,204,21,.8)]";
+  const isCritical = clampedSeconds <= 5;
+  const isWarning = clampedSeconds > 5 && clampedSeconds <= 10;
 
-    useEffect(() => {
-        if (!window.electronAPI) return;
+  const accentColor = isCritical
+    ? "#ef4444"
+    : isWarning
+      ? "#f59e0b"
+      : "#6366f1";
 
-        const unsubscribe = window.electronAPI.onIdleCountdown(
-            (data: { countdown: number }) => {
-                setCountdown(Math.max(0, data.countdown));
-            }
-        );
+  const countdownTextClass = isCritical
+    ? "text-rose-600 dark:text-rose-400"
+    : isWarning
+      ? "text-amber-600 dark:text-amber-400"
+      : "text-indigo-600 dark:text-indigo-400";
 
-        return () => {
-            if (typeof unsubscribe === "function") {
-                unsubscribe();
-            }
-        };
-    }, []);
+  const statusPillClass = isCritical
+    ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+    : isWarning
+      ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+      : "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300";
 
-    useEffect(() => {
-        if (!window.electronAPI) return;
+  useEffect(() => {
+    if (!window.electronAPI) return;
 
-        const unsubscribe = window.electronAPI.onIdleResumed(() => {
-            setCountdown(IDLE_WARNING_SECONDS);
-        });
-
-        return () => {
-            if (typeof unsubscribe === "function") {
-                unsubscribe();
-            }
-        };
-    }, []);
-
-    return (
-        <div className="h-screen w-screen overflow-hidden bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300 dark:from-[#1D3557] dark:via-[#1A2F4B] dark:to-[#13243D] text-gray-900 dark:text-white transition-colors duration-300">
-
-           <div className="flex h-screen flex-col">
-
-                {/* Content */}
-               <div className="flex-1 flex flex-col items-center justify-center px-16 py-10">
-
-                    {/* Icon */}
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/10 border border-yellow-500/30">
-
-                        <svg
-                            className="h-10 w-10 text-yellow-500 dark:text-yellow-400"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M12 8v5l3 3m6-4a9 9 0 11-18 0 9 9 0 0118 0z"
-                            />
-                        </svg>
-
-                    </div>
-
-                    <h1
-                        className={`mt-8 text-4xl font-bold transition-colors ${countdown <= 5
-                            ? "text-red-500 dark:text-red-300"
-                            : "text-gray-900 dark:text-white"
-                            }`}
-                    >
-                        Are you still working?
-                    </h1>
-
-                    <p className="mt-5 max-w-lg text-center text-lg leading-8 text-slate-600 dark:text-slate-300">
-                        No activity has been detected for a while.
-                        Confirm below to continue tracking your work session.
-                    </p>
-
-                    {/* Countdown */}
-
-                    <div className="mt-12 w-full max-w-xl">
-
-                        <div className="text-center">
-
-                            <h2
-                                className={`text-8xl font-extrabold transition-colors duration-300 ${countdown <= 5
-                                        ? "text-red-500 dark:text-red-400"
-                                        : countdown <= 10
-                                            ? "text-orange-500 dark:text-orange-400"
-                                            : "text-yellow-500 dark:text-yellow-400"
-                                    }`}
-                            >
-                                {countdown}
-                            </h2>
-
-                            <p className="mt-2 text-sm font-semibold tracking-[0.35em] uppercase text-slate-500 dark:text-slate-400">
-                                Seconds Remaining
-                            </p>
-
-                        </div>
-
-                        <div className="mt-8">
-
-                            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-300 dark:bg-[#304968]">
-
-                                <div
-                                    className="h-full rounded-full transition-all duration-1000 ease-linear"
-                                    style={{
-                                        width: `${Math.max(0, Math.min(100, (countdown / IDLE_WARNING_SECONDS) * 100))}%`,
-                                        background: progressColor,
-                                    }}
-                                />
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                {/* Footer */}
-
-                <div className="border-t border-slate-300 dark:border-[#36557C] px-10 py-6">
-
-                    <button
-                        type="button"
-                        onClick={() => window.electronAPI?.resetIdle()}
-                        className="
-                        h-14
-                        w-full
-                        rounded-xl
-                        bg-gradient-to-r
-                        from-green-500
-                        to-emerald-600
-                        text-lg
-                        font-semibold
-                        text-white
-                        transition
-                        hover:brightness-110
-                        active:scale-[0.98]
-                    "
-                    >
-                        Yes, I&apos;m Working
-                    </button>
-
-                </div>
-
-            </div>
-
-        </div>
+    const unsubscribe = window.electronAPI.onIdleCountdown(
+      (data: { countdown: number }) => {
+        setCountdown(Math.max(0, data.countdown));
+      },
     );
+
+    return () => {
+      if (typeof unsubscribe === "function") {
+        unsubscribe();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!window.electronAPI) return;
+
+    const unsubscribe = window.electronAPI.onIdleResumed(() => {
+      setCountdown(IDLE_WARNING_SECONDS);
+    });
+
+    return () => {
+      if (typeof unsubscribe === "function") {
+        unsubscribe();
+      }
+    };
+  }, []);
+
+  return (
+    <div className="gw-idle-card-shell flex h-screen w-screen items-center justify-center overflow-hidden p-4 select-none">
+      <div
+        role="alertdialog"
+        aria-labelledby="idle-warning-title"
+        aria-describedby="idle-warning-desc"
+        className="flex h-full w-full flex-col justify-between rounded-2xl border border-slate-200 bg-white/95 p-5 text-slate-900 shadow-2xl shadow-black/45 backdrop-blur-xl transition-colors duration-200 dark:border-[#22324D] dark:bg-[#0F172A]/95 dark:text-white"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <WorkComposerLogo size="xs" showText={false} variant="theme" />
+            <span className="truncate text-xs font-semibold tracking-tight text-slate-700 dark:text-slate-200">
+              GEEWork · Inactivity Alert
+            </span>
+          </div>
+          <span
+            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusPillClass}`}
+          >
+            {isCritical ? "Break imminent" : "Auto-break"}
+          </span>
+        </div>
+
+        {/* Body: Ring + Message */}
+        <div className="flex items-center gap-4 py-1">
+          <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+            <svg
+              viewBox="0 0 64 64"
+              className="h-16 w-16 -rotate-90"
+              aria-hidden="true"
+            >
+              <circle
+                cx="32"
+                cy="32"
+                r={RING_RADIUS}
+                fill="none"
+                strokeWidth="5"
+                className="stroke-slate-200 dark:stroke-slate-700/80"
+              />
+              <circle
+                cx="32"
+                cy="32"
+                r={RING_RADIUS}
+                fill="none"
+                strokeWidth="5"
+                strokeLinecap="round"
+                stroke={accentColor}
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={strokeOffset}
+                className="transition-[stroke-dashoffset,stroke] duration-700 ease-linear motion-reduce:transition-none"
+              />
+            </svg>
+            <span
+              className={`absolute text-xl font-bold tabular-nums leading-none ${countdownTextClass}`}
+            >
+              {clampedSeconds}
+            </span>
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <h1
+              id="idle-warning-title"
+              className="text-base font-bold leading-tight text-slate-900 dark:text-white"
+            >
+              Are you still working?
+            </h1>
+            <p
+              id="idle-warning-desc"
+              className="text-xs leading-relaxed text-slate-600 dark:text-slate-400"
+            >
+              No activity detected. Switching to break in{" "}
+              <span className={`font-semibold tabular-nums ${countdownTextClass}`}>
+                {clampedSeconds}s
+              </span>{" "}
+              unless you confirm below.
+            </p>
+          </div>
+        </div>
+
+        {/* Progress Bar + Action */}
+        <div className="space-y-3">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+            <div
+              className="h-full rounded-full transition-[width,background-color] duration-700 ease-linear motion-reduce:transition-none"
+              style={{
+                width: `${progressRatio * 100}%`,
+                backgroundColor: accentColor,
+              }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => window.electronAPI?.resetIdle()}
+            className="h-10 w-full cursor-pointer rounded-xl bg-indigo-600 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 active:scale-[0.99] dark:focus-visible:ring-offset-[#0F172A] motion-reduce:transition-none"
+          >
+            Yes, I&apos;m Working
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
