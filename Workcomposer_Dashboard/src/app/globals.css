@@ -190,6 +190,32 @@
   transform: scale(1.08);
 }
 
+.location-user-tooltip.leaflet-tooltip {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
+  white-space: nowrap;
+}
+
+.location-user-tooltip.leaflet-tooltip-top::before {
+  border-top-color: #0f172a;
+}
+
+[data-theme="dark"] .location-user-tooltip.leaflet-tooltip {
+  border-color: #334155;
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .location-user-tooltip.leaflet-tooltip-top::before {
+  border-top-color: #1e293b;
+}
+
 @keyframes idlePopup {
   0% {
     opacity: 0;

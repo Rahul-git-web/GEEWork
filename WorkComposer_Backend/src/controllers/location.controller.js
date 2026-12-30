@@ -63,26 +63,49 @@ export const saveLocation = async (req, res) => {
     let ipAddress = "";
     let serviceProvider = "";
 
+    const normalizeIp = (raw) => {
+      const value = String(raw || "").trim();
+      if (!value) return "";
+      if (value === "::1") return "127.0.0.1";
+      return value.replace(/^::ffff:/i, "");
+    };
+
+    const isPrivateOrLoopbackIp = (ip) => {
+      if (!ip) return true;
+      const lower = ip.toLowerCase();
+      if (lower === "127.0.0.1" || lower === "localhost" || lower === "0.0.0.0" || lower === "::1") {
+        return true;
+      }
+      if (lower.startsWith("10.") || lower.startsWith("127.") || lower.startsWith("192.168.")) {
+        return true;
+      }
+      if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(lower)) {
+        return true;
+      }
+      if (lower.startsWith("169.254.") || lower.startsWith("fc") || lower.startsWith("fd") || lower.startsWith("fe80:")) {
+        return true;
+      }
+      return false;
+    };
+
     try {
-      ipAddress =
+      const rawIp =
         req.headers["x-forwarded-for"]?.split(",")[0]?.trim() ||
-        req.socket.remoteAddress ||
+        req.socket?.remoteAddress ||
         "";
 
-      if (ipAddress === "::1") {
-        ipAddress = "127.0.0.1";
-      }
+      ipAddress = normalizeIp(rawIp);
 
-      // Skip localhost during development
-      if (ipAddress !== "127.0.0.1") {
+      // Skip private/loopback addresses and missing token
+      if (!isPrivateOrLoopbackIp(ipAddress) && process.env.IPINFO_TOKEN) {
         const response = await fetch(
-          `https://api.ipinfo.io/lite/${ipAddress}?token=${process.env.IPINFO_TOKEN}`,
+          `https://api.ipinfo.io/lite/${encodeURIComponent(ipAddress)}?token=${process.env.IPINFO_TOKEN}`,
         );
 
         if (response.ok) {
           const info = await response.json();
 
-          serviceProvider = info.org || "";
+          serviceProvider = info.as_name || info.org || info.as_domain || "";
         }
       }
     } catch (err) {

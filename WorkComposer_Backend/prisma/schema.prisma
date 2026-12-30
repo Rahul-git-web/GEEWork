@@ -965,8 +965,9 @@ model Location {
   city           String       @default("")
   postalCode     String       @default("") @map("postal_code")
   address        String       @default("")
-  ipAddress      String       @default("") @map("ip_address")
-  recordedAt     DateTime     @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  ipAddress       String       @default("") @map("ip_address")
+  serviceProvider String       @default("") @map("service_provider")
+  recordedAt      DateTime     @default(now()) @map("recorded_at") @db.Timestamptz(3)
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 

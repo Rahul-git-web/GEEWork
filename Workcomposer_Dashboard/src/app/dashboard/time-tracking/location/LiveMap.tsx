@@ -11,6 +11,7 @@ import {
     Marker,
     Popup,
     TileLayer,
+    Tooltip,
     useMap,
 } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
@@ -45,17 +46,17 @@ function getUserInitials(user: any): string {
     return (String(user?.email || "U").trim().charAt(0) || "U").toUpperCase();
 }
 
-const createAvatarIcon = (avatar: string, initials: string) =>
+const createAvatarIcon = (avatar: string, initials: string, fullName: string) =>
     L.divIcon({
         html: avatar
             ? `
-            <div class="avatar-marker">
-                <img src="${escapeHtml(avatar)}" alt="${escapeHtml(initials)}" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex';" />
+            <div class="avatar-marker" title="${escapeHtml(fullName)}">
+                <img src="${escapeHtml(avatar)}" alt="${escapeHtml(fullName)}" title="${escapeHtml(fullName)}" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex';" />
                 <span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;background:#4f46e5;color:#ffffff;font-weight:700;font-size:13px;border-radius:9999px;">${escapeHtml(initials)}</span>
             </div>
         `
             : `
-            <div class="avatar-marker" style="background:#4f46e5;color:#ffffff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">
+            <div class="avatar-marker" title="${escapeHtml(fullName)}" style="background:#4f46e5;color:#ffffff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">
                 <span>${escapeHtml(initials)}</span>
             </div>
         `,
@@ -257,17 +258,33 @@ const UserLocationMarker = memo(function UserLocationMarker({
     });
 
     const displaySummary = summary || EMPTY_SUMMARY;
+    const fullName =
+        `${location.user?.firstName || ""} ${location.user?.lastName || ""}`.trim() ||
+        location.user?.email ||
+        "Unknown User";
 
     return (
         <Marker
             position={position}
             icon={icon}
+            title={fullName}
             eventHandlers={eventHandlers}
         >
+            <Tooltip
+                direction="top"
+                offset={[0, -24]}
+                opacity={1}
+                className="location-user-tooltip"
+            >
+                {fullName}
+            </Tooltip>
             <Popup
                 maxWidth={popupMaxWidth}
                 minWidth={popupMinWidth}
                 autoPan
+                autoPanPaddingTopLeft={[24, 68]}
+                autoPanPaddingBottomRight={[24, 24]}
+                autoPanPadding={[24, 24]}
                 keepInView={false}
                 closeButton={false}
                 className="employee-popup"
@@ -341,7 +358,7 @@ const UserLocationMarker = memo(function UserLocationMarker({
                         onScroll={(e) => {
                             savedScrollTopRef.current = e.currentTarget.scrollTop;
                         }}
-                        className="max-h-[260px] overflow-y-auto overscroll-contain px-3.5 py-2.5 space-y-2.5"
+                        className="max-h-[min(320px,calc(100vh-26rem))] overflow-y-auto overscroll-contain px-3.5 py-2.5 space-y-2.5"
                     >
                         <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">
                             <MapPin className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
@@ -474,10 +491,10 @@ export default function LiveMap({
     const abortControllerRef = useRef<AbortController | null>(null);
     const iconCache = useRef<Map<string, L.DivIcon>>(new Map());
 
-    const getAvatarIcon = useCallback((avatar: string, initials: string) => {
-        const cacheKey = `${avatar}|${initials}`;
+    const getAvatarIcon = useCallback((avatar: string, initials: string, fullName: string) => {
+        const cacheKey = `${avatar}|${initials}|${fullName}`;
         if (!iconCache.current.has(cacheKey)) {
-            iconCache.current.set(cacheKey, createAvatarIcon(avatar, initials));
+            iconCache.current.set(cacheKey, createAvatarIcon(avatar, initials, fullName));
         }
         return iconCache.current.get(cacheKey)!;
     }, []);
@@ -686,7 +703,7 @@ export default function LiveMap({
                 </div>
 
                 <div className="px-2 py-2">
-                    <div className="relative z-0 isolate h-[calc(100vh-22rem)] min-h-[25rem] overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-slate-100 dark:bg-[#0F172A] shadow-sm">
+                    <div className="relative z-0 isolate h-[calc(100vh-17rem)] min-h-[36rem] max-h-[820px] overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-slate-100 dark:bg-[#0F172A] shadow-sm">
 
                         <div className="absolute top-4 right-4 z-[1000]">
                             <div className="inline-flex rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#1E293B] overflow-hidden shadow-md">
@@ -776,11 +793,15 @@ export default function LiveMap({
                                     const uid = String(location?.user?._id || location?.user?.id || "");
                                     const avatar = location?.user?.avatar || "";
                                     const initials = getUserInitials(location?.user);
+                                    const fullName =
+                                        `${location?.user?.firstName || ""} ${location?.user?.lastName || ""}`.trim() ||
+                                        location?.user?.email ||
+                                        "Unknown User";
                                     return (
                                         <UserLocationMarker
                                             key={uid || location._id}
                                             location={location}
-                                            icon={getAvatarIcon(avatar, initials)}
+                                            icon={getAvatarIcon(avatar, initials, fullName)}
                                             summary={summaryByUser[uid]}
                                             isLoadingSummary={loadingUserId === uid}
                                             resolvedTimezone={resolvedTimezone}

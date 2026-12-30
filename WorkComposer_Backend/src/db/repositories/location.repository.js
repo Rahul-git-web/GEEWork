@@ -166,7 +166,9 @@ export class LocationRepository extends BaseRepository {
     serialized.organization = serialized.organization || serialized.organizationId;
     serialized.user = serialized.user || serialized.userId;
     serialized.trackedAt = serialized.trackedAt || serialized.recordedAt;
-    if (serialized.serviceProvider === undefined) serialized.serviceProvider = "";
+    if (serialized.serviceProvider === undefined || serialized.serviceProvider === null) {
+      serialized.serviceProvider = "";
+    }
     delete serialized.organizationId;
     delete serialized.userId;
     delete serialized.recordedAt;
@@ -478,27 +480,22 @@ export class LocationRepository extends BaseRepository {
           if (rawPayload.ipAddress !== undefined) {
             updateData.ipAddress = String(rawPayload.ipAddress ?? "");
           }
+          if (rawPayload.serviceProvider !== undefined) {
+            updateData.serviceProvider = String(rawPayload.serviceProvider ?? "");
+          }
           if (rawPayload.trackedAt !== undefined || rawPayload.recordedAt !== undefined) {
             const dateVal = rawPayload.trackedAt !== undefined ? rawPayload.trackedAt : rawPayload.recordedAt;
             updateData.recordedAt = validateDate(dateVal, rawPayload.trackedAt !== undefined ? "trackedAt" : "recordedAt");
           }
 
           if (Object.keys(updateData).length === 0) {
-            const formatted = this.formatLocation(existing);
-            if (rawPayload.serviceProvider !== undefined && returnUpdated) {
-              formatted.serviceProvider = String(rawPayload.serviceProvider);
-            }
-            return formatted;
+            return this.formatLocation(existing);
           }
 
           const updated = await this.delegate.update({
             where: { id: existingId },
             data: updateData,
           });
-
-          if (rawPayload.serviceProvider !== undefined) {
-            updated.serviceProvider = String(rawPayload.serviceProvider);
-          }
 
           return returnUpdated ? this.formatLocation(updated) : this.formatLocation(existing);
         } else if (opts.upsert) {
@@ -569,6 +566,7 @@ export class LocationRepository extends BaseRepository {
           const postalCode = String(insertPayload.postalCode ?? filter.postalCode ?? "");
           const address = String(insertPayload.address ?? filter.address ?? "");
           const ipAddress = String(insertPayload.ipAddress ?? filter.ipAddress ?? "");
+          const serviceProvider = String(insertPayload.serviceProvider ?? filter.serviceProvider ?? "");
 
           let recordedAt = new Date();
           const rawDate = insertPayload.trackedAt ?? insertPayload.recordedAt ?? filter.trackedAt ?? filter.recordedAt;
@@ -594,14 +592,11 @@ export class LocationRepository extends BaseRepository {
             postalCode,
             address,
             ipAddress,
+            serviceProvider,
             recordedAt,
           };
 
           const created = await this.delegate.create({ data: createData });
-
-          if (insertPayload.serviceProvider !== undefined) {
-            created.serviceProvider = String(insertPayload.serviceProvider);
-          }
 
           return returnUpdated ? this.formatLocation(created) : null;
         }
