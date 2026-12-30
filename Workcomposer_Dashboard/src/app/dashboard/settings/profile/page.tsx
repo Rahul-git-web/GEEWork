@@ -18,6 +18,9 @@ import { MdRemoveRedEye } from "react-icons/md";
 import { MdCheckBoxOutlineBlank } from "react-icons/md";
 import { useEffect, useMemo, useRef, useState } from "react";
 import API from "@/api";
+import PasswordStrengthHint, {
+    evaluatePasswordStrength,
+} from "@/components/common/PasswordStrengthHint";
 import toast from "react-hot-toast";
 import { useDashboard } from "@/context/DashboardContext";
 import {
@@ -253,6 +256,17 @@ export default function ProfilePage() {
         e: React.FormEvent
     ) => {
         e.preventDefault();
+
+        const passwordCheck = evaluatePasswordStrength(passwordData.newPassword);
+        if (!passwordCheck.valid) {
+            toast.error(passwordCheck.message);
+            return;
+        }
+
+        if (passwordData.newPassword !== passwordData.confirmPassword) {
+            toast.error("Passwords do not match");
+            return;
+        }
 
         try {
             await API.put("/settings/change-password", passwordData);
@@ -1050,6 +1064,7 @@ export default function ProfilePage() {
                                                 <MdRemoveRedEye className='h-5 w-5' />
                                             </button>
                                         </div>
+                                        <PasswordStrengthHint value={passwordData.newPassword} />
                                     </div>
                                     <div>
                                         <label className='block text-sm font-medium text-gray-900 dark:text-gray-200 mb-2'>Repeat new password</label>

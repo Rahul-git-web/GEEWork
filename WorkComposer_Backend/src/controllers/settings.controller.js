@@ -9,6 +9,7 @@ import { isValidTimezone, BROWSER_TIMEZONE_SETTING } from "../utils/timezone.js"
 import { getIO, emitUserProfileUpdated } from "../socket/socket.js";
 import { normalizeId } from "../security/effectiveAuthContext.js";
 import { auditPasswordChanged } from "../utils/auditService.js";
+import { validatePasswordStrength } from "../utils/passwordPolicy.js";
 
 export const updateProfile = async (req, res) => {
   try {
@@ -32,11 +33,11 @@ export const updateProfile = async (req, res) => {
       userId: normalizeId(user?._id || req.user?._id || req.user?.id),
       organizationId: normalizeId(
         user?.organization?._id ||
-          user?.organizationId ||
-          user?.organization ||
-          req.user?.organization?._id ||
-          req.user?.organizationId ||
-          req.user?.organization,
+        user?.organizationId ||
+        user?.organization ||
+        req.user?.organization?._id ||
+        req.user?.organizationId ||
+        req.user?.organization,
       ),
       reason: "profile-updated",
       user,
@@ -80,9 +81,10 @@ export const changePassword = async (req, res) => {
       });
     }
 
-    if (typeof newPassword !== "string" || newPassword.trim() === "") {
+    const passwordCheck = validatePasswordStrength(newPassword);
+    if (!passwordCheck.valid) {
       return res.status(400).json({
-        message: "New password cannot be empty",
+        message: passwordCheck.message,
       });
     }
 
@@ -181,11 +183,11 @@ export const updatePreferences = async (req, res) => {
       userId: normalizeId(user?._id || req.user?._id || req.user?.id),
       organizationId: normalizeId(
         user?.organization?._id ||
-          user?.organizationId ||
-          user?.organization ||
-          req.user?.organization?._id ||
-          req.user?.organizationId ||
-          req.user?.organization,
+        user?.organizationId ||
+        user?.organization ||
+        req.user?.organization?._id ||
+        req.user?.organizationId ||
+        req.user?.organization,
       ),
       reason: "profile-updated",
       user,
@@ -215,7 +217,7 @@ async function cleanupPreviousAvatarAsset(avatarValue) {
         }
       }
       return;
-    }
+    } 
 
     if (trimmed.includes("uploads/avatars/")) {
       const relPart = trimmed.slice(trimmed.indexOf("uploads/avatars/")).split("?")[0];
@@ -282,11 +284,11 @@ export const uploadAvatar = async (req, res) => {
       userId: normalizeId(user._id || user.id),
       organizationId: normalizeId(
         user.organization?._id ||
-          user.organizationId ||
-          user.organization ||
-          req.user?.organization?._id ||
-          req.user?.organizationId ||
-          req.user?.organization,
+        user.organizationId ||
+        user.organization ||
+        req.user?.organization?._id ||
+        req.user?.organizationId ||
+        req.user?.organization,
       ),
       reason: "avatar-updated",
       user: {
@@ -328,11 +330,11 @@ export const deleteAvatar = async (req, res) => {
       userId: normalizeId(user._id || user.id),
       organizationId: normalizeId(
         user.organization?._id ||
-          user.organizationId ||
-          user.organization ||
-          req.user?.organization?._id ||
-          req.user?.organizationId ||
-          req.user?.organization,
+        user.organizationId ||
+        user.organization ||
+        req.user?.organization?._id ||
+        req.user?.organizationId ||
+        req.user?.organization,
       ),
       reason: "avatar-removed",
       user: {

@@ -21,6 +21,7 @@ export const resetSendEmailTransportForTesting = () => {
 import verifyEmailTemplate from "../templates/veifyEmailTemplate.js";
 import resetPasswordTemplate from "../templates/resetPasswordTemplate.js";
 import { resolveApiBaseUrl, resolveAppBaseUrl } from "../utils/emailSanitizer.js";
+import { validatePasswordStrength } from "../utils/passwordPolicy.js";
 import Organization from "../models/organization.model.js";
 import {
   auditLogin,
@@ -190,6 +191,13 @@ export const registerUser = async (req, res) => {
     if (!firstName || !lastName || !email || !organization || !password) {
       return res.status(400).json({
         message: "All fields required",
+      });
+    }
+
+    const passwordCheck = validatePasswordStrength(password);
+    if (!passwordCheck.valid) {
+      return res.status(400).json({
+        message: passwordCheck.message,
       });
     }
 
@@ -1004,6 +1012,13 @@ export const forgotPassword = async (req, res) => {
 
 export const resetPassword = async (req, res) => {
   const { token, password } = req.body;
+
+  const passwordCheck = validatePasswordStrength(password);
+  if (!passwordCheck.valid) {
+    return res.status(400).json({
+      message: passwordCheck.message,
+    });
+  }
 
   const user = await User.findOne({
     resetToken: token,

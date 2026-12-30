@@ -12,6 +12,9 @@ import { TbSelector } from "react-icons/tb";
 import { HiMiniDocumentDuplicate } from "react-icons/hi2";
 import BulkInvites from './BulkInvites';
 import { HiMiniMinusCircle } from "react-icons/hi2";
+import PasswordStrengthHint, {
+  evaluatePasswordStrength,
+} from "@/components/common/PasswordStrengthHint";
 
 type userData = {
   firstName: string;
@@ -194,6 +197,14 @@ const AddUsers = ({
           `Password is required for ${missingPassword.email}`
         );
         return;
+      }
+
+      for (const user of usersData) {
+        const passwordCheck = evaluatePasswordStrength(user.password);
+        if (!passwordCheck.valid) {
+          toast.error(`${user.email}: ${passwordCheck.message}`);
+          return;
+        }
       }
     }
 
@@ -562,6 +573,7 @@ const AddUsers = ({
                                 )}
                               </button>
                             </div>
+                            <PasswordStrengthHint value={user.password} compact />
                           </div>
 
                           {/* TEAM */}

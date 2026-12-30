@@ -3,6 +3,9 @@
 import Image from 'next/image'
 import WorkComposerLogo from "@/components/common/WorkComposerLogo";
 import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
+import PasswordStrengthHint, {
+  evaluatePasswordStrength,
+} from "@/components/common/PasswordStrengthHint";
 import { CiUser } from "react-icons/ci";
 import { BsLock } from "react-icons/bs";
 import { FcGoogle } from "react-icons/fc";
@@ -43,8 +46,9 @@ function AcceptInviteUIContent() {
             return;
         }
 
-        if (form.password.length < 8) {
-            setError("Password must be at least 8 characters");
+        const passwordCheck = evaluatePasswordStrength(form.password);
+        if (!passwordCheck.valid) {
+            setError(passwordCheck.message);
             return;
         }
 
@@ -191,6 +195,7 @@ function AcceptInviteUIContent() {
                                                     }
                                                 ></input>
                                             </div>
+                                            <PasswordStrengthHint value={form.password} />
                                         </div>
                                         <button
                                             type='submit'

@@ -4,6 +4,9 @@ import { useSearchParams, useRouter } from "next/navigation";
 import API from "@/api";
 import WorkComposerLogo from "@/components/common/WorkComposerLogo";
 import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
+import PasswordStrengthHint, {
+  evaluatePasswordStrength,
+} from "@/components/common/PasswordStrengthHint";
 import { GoLock } from "react-icons/go";
 import { useState, Suspense } from "react";
 import { HiOutlineCheckCircle } from "react-icons/hi2";
@@ -20,6 +23,11 @@ const ResetPasswordContent = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const passwordCheck = evaluatePasswordStrength(password);
+    if (!passwordCheck.valid) {
+      return setMessage(passwordCheck.message);
+    }
 
     if (password !== confirmPassword) {
       return setMessage("Passwords do not match");
@@ -92,6 +100,7 @@ const ResetPasswordContent = () => {
                     className="block w-full rounded-lg border-0 py-2 pl-12 pr-4 text-gray-900 dark:text-white bg-white dark:bg-[#1E293B] shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-700 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 transition-all duration-200"
                   />
                 </div>
+                <PasswordStrengthHint value={password} />
               </div>
 
               <div>

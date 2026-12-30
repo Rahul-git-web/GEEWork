@@ -18,6 +18,7 @@ import sendEmail from "../utils/sendEmail.js";
 import inviteEmailTemplate from "../templates/inviteEmailTemplate.js";
 import verifyEmailTemplate from "../templates/veifyEmailTemplate.js";
 import { resolveAppBaseUrl } from "../utils/emailSanitizer.js";
+import { validatePasswordStrength } from "../utils/passwordPolicy.js";
 import { getAvatarUrl } from "../utils/avatar.js";
 import {
   auditSettingsChanged,
@@ -388,6 +389,13 @@ export const createUser = async (req, res) => {
       });
     }
 
+    const passwordCheck = validatePasswordStrength(password);
+    if (!passwordCheck.valid) {
+      return res.status(400).json({
+        message: passwordCheck.message,
+      });
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
 
     // EMAIL VALIDATION
@@ -500,9 +508,10 @@ export const acceptInvite = async (req, res) => {
       });
     }
 
-    if (password.length < 8) {
+    const passwordCheck = validatePasswordStrength(password);
+    if (!passwordCheck.valid) {
       return res.status(400).json({
-        message: "Password must be at least 8 characters",
+        message: passwordCheck.message,
       });
     }
 

@@ -14,6 +14,9 @@ import { FaApple } from "react-icons/fa";
 import Microsoft from "@/assets/microsoft.svg";
 import WorkComposerLogo from "@/components/common/WorkComposerLogo";
 import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
+import PasswordStrengthHint, {
+  evaluatePasswordStrength,
+} from "@/components/common/PasswordStrengthHint";
 import toast from "react-hot-toast";
 
 const FreeTrialFormContent = () => {
@@ -162,6 +165,13 @@ const FreeTrialFormContent = () => {
     e.preventDefault();
 
     if (isSigningUp) return;
+
+    // Password strength check
+    const passwordCheck = evaluatePasswordStrength(formData.password);
+    if (!passwordCheck.valid) {
+      toast.error(passwordCheck.message);
+      return;
+    }
 
     // Password match check
     if (formData.password !== formData.confirmPassword) {
@@ -408,6 +418,7 @@ const FreeTrialFormContent = () => {
                       )}
                     </button>
                   </div>
+                  <PasswordStrengthHint value={formData.password} />
                 </div>
 
                 <div>
