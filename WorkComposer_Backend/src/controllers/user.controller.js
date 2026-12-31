@@ -2733,7 +2733,7 @@ export const checkUserDevice = async (req, res) => {
     const user = await User.findOne({
       _id: callerUserId,
       organization: callerOrgId,
-    }).select("devices");
+    }).select("devices refreshTokens");
 
     if (!user) {
       return res.status(404).json({
@@ -2750,8 +2750,16 @@ export const checkUserDevice = async (req, res) => {
       });
     }
 
+    const refreshTokens = user.refreshTokens || [];
+    const hasDeviceRefreshToken = refreshTokens.some(
+      (rt) => rt?.deviceId === deviceId,
+    );
+    const authorized =
+      hasDeviceRefreshToken ||
+      (device.isOnline === true && refreshTokens.length > 0);
+
     return res.json({
-      authorized: device.isOnline === true,
+      authorized,
       isOnline: device.isOnline === true,
     });
   } catch (err) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { io, Socket } from "socket.io-client";
+import { refreshAuthSession } from "@/api";
 
 const PUBLIC_NON_REDIRECT_PREFIXES = [
     "/docs",
@@ -41,14 +42,6 @@ let lastConnectErrorLogAt = 0;
 let socketRefreshInFlight: Promise<boolean> | null = null;
 let lastSocketRefreshAttemptAt = 0;
 
-function getCsrfTokenFromCookie(): string | null {
-    if (typeof document === "undefined") {
-        return null;
-    }
-    const match = document.cookie.match(/(?:^|;\s*)csrfToken=([^;]+)/);
-    return match?.[1] ? decodeURIComponent(match[1]) : null;
-}
-
 async function attemptSocketTokenRefresh(): Promise<boolean> {
     if (typeof window === "undefined") {
         return false;
@@ -66,32 +59,8 @@ async function attemptSocketTokenRefresh(): Promise<boolean> {
 
     socketRefreshInFlight = (async () => {
         try {
-            if (window.electronAPI?.refreshToken) {
-                const result = await window.electronAPI.refreshToken();
-                if (result?.success && result?.accessToken) {
-                    await reconnectSocketWithToken(result.accessToken);
-                    return true;
-                }
-                return false;
-            }
-
-            const csrfToken = getCsrfTokenFromCookie();
-            const res = await fetch(`${resolveSocketUrl()}/api/auth/refresh`, {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
-                },
-                body: JSON.stringify({}),
-            });
-
-            if (!res.ok) {
-                return false;
-            }
-
-            await reconnectSocketWithToken();
-            return true;
+            const result = await refreshAuthSession();
+            return Boolean(result?.success);
         } catch {
             return false;
         } finally {

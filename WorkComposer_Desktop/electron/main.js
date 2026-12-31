@@ -3809,6 +3809,22 @@ app.whenReady().then(async () => {
       eventGapTracker.onResume();
     } catch {}
 
+    void (async () => {
+      try {
+        if (!authToken && !getSecureToken("refreshToken")) return;
+        const token = await ensureDesktopAuthToken(false);
+        if (!token) return;
+        const deviceInfo = getDeviceInfo();
+        await axios.post(`${API_BASE_URL}/users/device`, deviceInfo, {
+          timeout: 5000,
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        devLog("POST-RESUME DEVICE STATUS SYNCED");
+      } catch (err) {
+        logError(err, "POST-RESUME AUTH/DEVICE SYNC");
+      }
+    })();
+
     if (!sleepStartedAt) return;
 
     const resumedAt = Date.now();

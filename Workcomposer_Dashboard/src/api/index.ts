@@ -22,6 +22,12 @@ const API = axios.create({
 });
 
 let isRefreshing = false;
+let activeRefreshPromise: Promise<{
+    success: boolean;
+    accessToken?: string | null;
+    invalid?: boolean;
+    error?: any;
+}> | null = null;
 
 let refreshSubscribers: Array<{
     resolve: () => void;
@@ -46,6 +52,107 @@ const notifySubscribersSuccess = () => {
 const notifySubscribersFailure = (error: any) => {
     refreshSubscribers.forEach(({ reject }) => reject(error));
     refreshSubscribers = [];
+};
+
+export const refreshAuthSession = (): Promise<{
+    success: boolean;
+    accessToken?: string | null;
+    invalid?: boolean;
+    error?: any;
+}> => {
+    if (activeRefreshPromise) {
+        return activeRefreshPromise;
+    }
+
+    isRefreshing = true;
+
+    activeRefreshPromise = (async () => {
+        try {
+            if (isElectron()) {
+                const result = await window.electronAPI.refreshToken();
+
+                if (!result?.success || !result?.accessToken) {
+                    const err = new Error("Electron token refresh failed");
+                    notifySubscribersFailure(err);
+
+                    if (result?.invalid !== false) {
+                        handleConfirmedSessionInvalidation();
+                    }
+
+                    return {
+                        success: false,
+                        accessToken: null,
+                        invalid: result?.invalid !== false,
+                        error: err,
+                    };
+                }
+
+                void reconnectSocketWithToken(result.accessToken);
+                notifySubscribersSuccess();
+
+                return {
+                    success: true,
+                    accessToken: result.accessToken,
+                    invalid: false,
+                };
+            }
+
+            await API.post(
+                "/auth/refresh",
+                {},
+                {
+                    withCredentials: true,
+                }
+            );
+
+            void reconnectSocketWithToken();
+            notifySubscribersSuccess();
+
+            return {
+                success: true,
+                accessToken: null,
+                invalid: false,
+            };
+        } catch (refreshError: any) {
+            const refreshStatus = refreshError?.response?.status;
+            const refreshMessage =
+                typeof refreshError?.response?.data?.message === "string"
+                    ? refreshError.response.data.message.toLowerCase()
+                    : "";
+            const isCsrfRefreshError =
+                refreshStatus === 403 && refreshMessage.includes("csrf");
+            const isConfirmedInvalidSession =
+                refreshStatus === 401 ||
+                (refreshStatus === 403 && !isCsrfRefreshError);
+
+            const isCanceled =
+                axios.isCancel(refreshError) ||
+                refreshError?.code === "ERR_CANCELED" ||
+                refreshError?.name === "CanceledError";
+
+            if (!isConfirmedInvalidSession && !isCanceled) {
+                console.error("REFRESH TOKEN FAILED:", refreshError);
+            }
+
+            notifySubscribersFailure(refreshError);
+
+            if (isConfirmedInvalidSession) {
+                handleConfirmedSessionInvalidation();
+            }
+
+            return {
+                success: false,
+                accessToken: null,
+                invalid: isConfirmedInvalidSession,
+                error: refreshError,
+            };
+        } finally {
+            isRefreshing = false;
+            activeRefreshPromise = null;
+        }
+    })();
+
+    return activeRefreshPromise;
 };
 
 let isInvalidatingSession = false;
@@ -482,93 +589,14 @@ API.interceptors.response.use(
             });
         }
 
-        isRefreshing = true;
+        const refreshResult = await refreshAuthSession();
 
-        try {
-
-            /*
-             * ============================
-             * ELECTRON
-             * ============================
-             */
-            if (isElectron()) {
-                const result = await window.electronAPI.refreshToken();
-
-                if (!result?.success || !result?.accessToken) {
-                    notifySubscribersFailure(error);
-
-                    if (result?.invalid !== false) {
-                        handleConfirmedSessionInvalidation();
-                    }
-
-                    return Promise.reject(error);
-                }
-
-                void reconnectSocketWithToken(result.accessToken);
-
-                notifySubscribersSuccess();
-
-                /*
-                 * Retry request.
-                 *
-                 * The request interceptor will automatically
-                 * fetch the NEW token from Electron.
-                 */
-                deleteHeaderValue(originalRequest.headers, "X-CSRF-Token");
-                return API(originalRequest);
-            }
-
-            /*
-             * ============================
-             * WEB
-             * ============================
-             */
-
-            await API.post(
-                "/auth/refresh",
-                {},
-                {
-                    withCredentials: true,
-                }
-            );
-
-            void reconnectSocketWithToken();
-
-            notifySubscribersSuccess();
-
-            deleteHeaderValue(originalRequest.headers, "X-CSRF-Token");
-            return API(originalRequest);
-        } catch (refreshError: any) {
-            const refreshStatus = refreshError?.response?.status;
-            const isConfirmedInvalidSession =
-                refreshStatus === 401 || refreshStatus === 403;
-
-            const isCanceled =
-                axios.isCancel(refreshError) ||
-                refreshError?.code === "ERR_CANCELED" ||
-                refreshError?.name === "CanceledError";
-
-            if (!isConfirmedInvalidSession && !isCanceled) {
-                console.error(
-                    "REFRESH TOKEN FAILED:",
-                    refreshError
-                );
-            }
-
-            notifySubscribersFailure(refreshError);
-
-            /*
-             * Only clear socket state and redirect to login when the server
-             * confirms the refresh session is invalid/expired (401/403).
-             */
-            if (isConfirmedInvalidSession) {
-                handleConfirmedSessionInvalidation();
-            }
-
-            return Promise.reject(refreshError);
-        } finally {
-            isRefreshing = false;
+        if (!refreshResult.success) {
+            return Promise.reject(refreshResult.error || error);
         }
+
+        deleteHeaderValue(originalRequest.headers, "X-CSRF-Token");
+        return API(originalRequest);
     }
 );
 

@@ -50,6 +50,7 @@ import {
 
 const REFRESH_GRACE_TTL_MS = 20 * 1000;
 const refreshRotationGraceCache = new Map();
+const refreshInFlightMap = new Map();
 
 function pruneRefreshGraceCache(now = Date.now()) {
   for (const [token, entry] of refreshRotationGraceCache.entries()) {
@@ -589,136 +590,181 @@ export const refreshAccessToken = async (req, res) => {
       }
     }
 
-    const user = await User.findOne({ "refreshTokens.token": oldRefreshToken });
+    let rotationPromise = refreshInFlightMap.get(oldRefreshToken);
+    if (!rotationPromise) {
+      rotationPromise = (async () => {
+        const user = await User.findOne({ "refreshTokens.token": oldRefreshToken });
 
-    if (!user) {
-      const graceEntry = refreshRotationGraceCache.get(oldRefreshToken);
-      if (graceEntry && graceEntry.expiresAt > Date.now()) {
-        const graceUser = await User.findById(graceEntry.userId).select(
-          "isArchived",
-        );
-        if (graceUser?.isArchived) {
-          purgeRefreshGraceForUser(graceEntry.userId);
-          return res.status(401).json({
-            message:
-              "Account is archived. Please contact your organization administrator.",
-          });
-        }
-        if (graceUser) {
-          const csrfToken = isDesktop
-            ? null
-            : issueSessionCookies(res, {
-                accessToken: graceEntry.accessToken,
-                refreshToken: graceEntry.refreshToken,
-              });
-
-          const graceResponse = {
-            message: "Token refreshed",
-            ...(csrfToken ? { csrfToken } : {}),
-          };
-
-          if (isDesktop) {
-            graceResponse.accessToken = graceEntry.accessToken;
-            graceResponse.refreshToken = graceEntry.refreshToken;
+        if (!user) {
+          const graceEntry = refreshRotationGraceCache.get(oldRefreshToken);
+          if (graceEntry && graceEntry.expiresAt > Date.now()) {
+            const graceUser = await User.findById(graceEntry.userId).select(
+              "isArchived",
+            );
+            if (graceUser?.isArchived) {
+              purgeRefreshGraceForUser(graceEntry.userId);
+              return {
+                status: 401,
+                body: {
+                  message:
+                    "Account is archived. Please contact your organization administrator.",
+                },
+              };
+            }
+            if (graceUser) {
+              return {
+                status: 200,
+                tokens: {
+                  accessToken: graceEntry.accessToken,
+                  refreshToken: graceEntry.refreshToken,
+                },
+                message: "Token refreshed",
+              };
+            }
           }
 
-          return res.json(graceResponse);
+          return {
+            status: 401,
+            body: { message: "Invalid refresh token" },
+          };
         }
-      }
 
-      return res.status(401).json({ message: "Invalid refresh token" });
-    }
+        if (user.isArchived) {
+          if (userRepository && typeof userRepository.removeRefreshToken === "function") {
+            await userRepository.removeRefreshToken(oldRefreshToken);
+          }
+          if (!isPostgres()) {
+            user.refreshTokens = (user.refreshTokens || []).filter(
+              (rt) => rt.token !== oldRefreshToken,
+            );
+            await user.save();
+          }
 
-    if (user.isArchived) {
-      if (userRepository && typeof userRepository.removeRefreshToken === "function") {
-        await userRepository.removeRefreshToken(oldRefreshToken);
-      }
-      if (!isPostgres()) {
-        user.refreshTokens = (user.refreshTokens || []).filter(
-          (rt) => rt.token !== oldRefreshToken,
+          return {
+            status: 401,
+            clearCookies: true,
+            body: {
+              message: "Account is archived. Please contact your organization administrator.",
+            },
+          };
+        }
+
+        const expiredTokens = (user.refreshTokens || [])
+          .filter(
+            (rt) =>
+              rt?.token &&
+              rt.token !== oldRefreshToken &&
+              isJwtTokenExpired(rt.token),
+          )
+          .map((rt) => rt.token);
+
+        if (expiredTokens.length > 0) {
+          for (const expTok of expiredTokens) {
+            purgeRefreshGraceForToken(expTok);
+            if (
+              userRepository &&
+              typeof userRepository.removeRefreshToken === "function"
+            ) {
+              await userRepository.removeRefreshToken(expTok).catch(() => {});
+            }
+          }
+          if (!isPostgres()) {
+            const expSet = new Set(expiredTokens);
+            user.refreshTokens = (user.refreshTokens || []).filter(
+              (rt) => !expSet.has(rt.token),
+            );
+          }
+        }
+
+        const tokenEntry = (user.refreshTokens || []).find(
+          (rt) => rt.token === oldRefreshToken,
         );
-        await user.save();
-      }
 
-      res.clearCookie("accessToken", cookieOptions);
-      res.clearCookie("refreshToken", cookieOptions);
-      res.clearCookie("csrfToken", csrfCookieOptions);
+        const newAccessToken = generateAccessToken(user._id);
+        const newRefreshToken = generateRefreshToken(user._id);
 
-      return res.status(401).json({
-        message: "Account is archived. Please contact your organization administrator.",
-      });
-    }
-
-    const expiredTokens = (user.refreshTokens || [])
-      .filter(
-        (rt) =>
-          rt?.token &&
-          rt.token !== oldRefreshToken &&
-          isJwtTokenExpired(rt.token),
-      )
-      .map((rt) => rt.token);
-
-    if (expiredTokens.length > 0) {
-      for (const expTok of expiredTokens) {
-        purgeRefreshGraceForToken(expTok);
         if (
           userRepository &&
-          typeof userRepository.removeRefreshToken === "function"
+          typeof userRepository.rotateRefreshToken === "function"
         ) {
-          await userRepository.removeRefreshToken(expTok).catch(() => {});
+          const rotateResult = await userRepository.rotateRefreshToken(
+            user._id,
+            oldRefreshToken,
+            newRefreshToken,
+          );
+          if (!rotateResult || rotateResult.modifiedCount === 0) {
+            const graceEntry = refreshRotationGraceCache.get(oldRefreshToken);
+            if (graceEntry && graceEntry.expiresAt > Date.now()) {
+              return {
+                status: 200,
+                tokens: {
+                  accessToken: graceEntry.accessToken,
+                  refreshToken: graceEntry.refreshToken,
+                },
+                message: "Token refreshed",
+              };
+            }
+            return {
+              status: 401,
+              body: { message: "Invalid refresh token" },
+            };
+          }
+        } else {
+          if (!tokenEntry) {
+            return {
+              status: 401,
+              body: { message: "Invalid refresh token" },
+            };
+          }
+          tokenEntry.token = newRefreshToken;
+          await user.save();
         }
-      }
-      if (!isPostgres()) {
-        const expSet = new Set(expiredTokens);
-        user.refreshTokens = (user.refreshTokens || []).filter(
-          (rt) => !expSet.has(rt.token),
-        );
-      }
+
+        refreshRotationGraceCache.set(oldRefreshToken, {
+          accessToken: newAccessToken,
+          refreshToken: newRefreshToken,
+          userId: String(user._id || user.id),
+          expiresAt: Date.now() + REFRESH_GRACE_TTL_MS,
+        });
+
+        return {
+          status: 200,
+          tokens: {
+            accessToken: newAccessToken,
+            refreshToken: newRefreshToken,
+          },
+          message: "Token refreshed",
+        };
+      })().finally(() => {
+        refreshInFlightMap.delete(oldRefreshToken);
+      });
+
+      refreshInFlightMap.set(oldRefreshToken, rotationPromise);
     }
 
-    const tokenEntry = (user.refreshTokens || []).find(
-      (rt) => rt.token === oldRefreshToken,
-    );
+    const result = await rotationPromise;
 
-    const newAccessToken = generateAccessToken(user._id);
-    const newRefreshToken = generateRefreshToken(user._id);
-
-    if (
-      userRepository &&
-      typeof userRepository.rotateRefreshToken === "function"
-    ) {
-      await userRepository.rotateRefreshToken(
-        user._id,
-        oldRefreshToken,
-        newRefreshToken,
-      );
-    } else {
-      if (!tokenEntry) {
-        return res.status(401).json({ message: "Invalid refresh token" });
+    if (result.status !== 200) {
+      if (result.clearCookies && !isDesktop) {
+        res.clearCookie("accessToken", cookieOptions);
+        res.clearCookie("refreshToken", cookieOptions);
+        res.clearCookie("csrfToken", csrfCookieOptions);
       }
-      tokenEntry.token = newRefreshToken;
-      await user.save();
+      return res.status(result.status).json(result.body);
     }
-
-    refreshRotationGraceCache.set(oldRefreshToken, {
-      accessToken: newAccessToken,
-      refreshToken: newRefreshToken,
-      userId: String(user._id || user.id),
-      expiresAt: Date.now() + REFRESH_GRACE_TTL_MS,
-    });
 
     const csrfToken = isDesktop
       ? null
       : issueSessionCookies(res, {
-      accessToken: newAccessToken,
-      refreshToken: newRefreshToken,
-    });
+          accessToken: result.tokens.accessToken,
+          refreshToken: result.tokens.refreshToken,
+        });
 
-    const response = { message: "Token refreshed", csrfToken };
+    const response = { message: result.message || "Token refreshed", csrfToken };
 
     if (isDesktop) {
-      response.accessToken = newAccessToken;
-      response.refreshToken = newRefreshToken;
+      response.accessToken = result.tokens.accessToken;
+      response.refreshToken = result.tokens.refreshToken;
     }
 
     return res.json(response);
