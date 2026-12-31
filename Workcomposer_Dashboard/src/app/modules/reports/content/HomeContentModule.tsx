@@ -135,34 +135,32 @@ export default function HomeContentModule() {
     [activeTab, isTeamAccess]
   );
 
-  // If user does not have team report access, render personal shell with ThemeSelector
+  // If user does not have team report access, render clean personal shell
   if (!isTeamAccess) {
     return (
       <div
-        className={`w-full min-w-0 pt-3 pb-6 space-y-4 ${
+        className={`w-full min-w-0 pt-3 pb-6 space-y-5 ${
           isDesktop ? "px-4 sm:px-6 lg:px-8 max-w-[1700px] mx-auto" : ""
         }`}
         data-testid="time-home-personal-shell"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/70 flex items-center justify-center shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/70 flex items-center justify-center shrink-0">
               <HiOutlineUser className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white tracking-tight">
-                  Time Tracking Home
-                </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
-                  Personal Mode
-                </span>
-              </div>
-              <p className="text-xs text-gray-500 dark:text-slate-400 truncate">
-                Personal activity and performance dashboard.
+              <h2 className="text-sm font-bold text-gray-900 dark:text-white tracking-tight">
+                Time Tracking Home
+              </h2>
+              <p className="text-[11px] text-gray-500 dark:text-slate-400 truncate">
+                Personal activity and performance dashboard
               </p>
             </div>
           </div>
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 uppercase tracking-wider">
+            Personal Mode
+          </span>
         </div>
 
         <PersonalHomeDashboard />
@@ -170,64 +168,62 @@ export default function HomeContentModule() {
     );
   }
 
-  // If user has team report access, provide view switcher between My Personal Home and Team Home
+  // If user has team report access, render a single cohesive command bar with view switcher
   return (
     <div
-      className={`w-full min-w-0 pt-3 pb-6 space-y-4 ${
+      className={`w-full min-w-0 pt-3 pb-6 space-y-5 ${
         isDesktop ? "px-4 sm:px-6 lg:px-8 max-w-[1700px] mx-auto" : ""
       }`}
     >
-      {/* Compact Unified Home Header & View Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/70 flex items-center justify-center shrink-0">
+      {/* Unified Command Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/70 flex items-center justify-center shrink-0">
             <HiUsers className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white tracking-tight">
+              <h2 className="text-sm font-bold text-gray-900 dark:text-white tracking-tight">
                 Time Tracking Home
               </h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 uppercase tracking-wider">
                 Team Access
               </span>
             </div>
-            <p className="text-xs text-gray-500 dark:text-slate-400 truncate hidden sm:block">
-              Switch between your personal dashboard and team overview.
+            <p className="text-[11px] text-gray-500 dark:text-slate-400 truncate hidden sm:block">
+              Switch between your personal workspace and live team overview
             </p>
           </div>
         </div>
 
         {/* View Switcher Pills */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center bg-gray-100 dark:bg-slate-800/80 p-1 rounded-xl border border-gray-200 dark:border-slate-700/60">
-            <button
-              type="button"
-              onClick={() => handleTabChange("personal")}
-              data-testid="tab-personal-home"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === "personal"
-                  ? "bg-white dark:bg-[#0F172A] text-indigo-600 dark:text-indigo-400 shadow-2xs"
-                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white"
-              }`}
-            >
-              <HiOutlineUser className="w-3.5 h-3.5" />
-              <span>My Personal Home</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTabChange("team")}
-              data-testid="tab-team-home"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === "team"
-                  ? "bg-white dark:bg-[#0F172A] text-indigo-600 dark:text-indigo-400 shadow-2xs"
-                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white"
-              }`}
-            >
-              <HiUsers className="w-3.5 h-3.5" />
-              <span>Team Home</span>
-            </button>
-          </div>
+        <div className="flex items-center bg-gray-100/90 dark:bg-slate-800/80 p-1 rounded-xl border border-gray-200/80 dark:border-slate-700/60">
+          <button
+            type="button"
+            onClick={() => handleTabChange("personal")}
+            data-testid="tab-personal-home"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "personal"
+                ? "bg-white dark:bg-[#0F172A] text-indigo-600 dark:text-indigo-400 shadow-2xs ring-1 ring-gray-200/70 dark:ring-[#22324D]"
+                : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white"
+            }`}
+          >
+            <HiOutlineUser className="w-3.5 h-3.5" />
+            <span>My Personal Home</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTabChange("team")}
+            data-testid="tab-team-home"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "team"
+                ? "bg-white dark:bg-[#0F172A] text-indigo-600 dark:text-indigo-400 shadow-2xs ring-1 ring-gray-200/70 dark:ring-[#22324D]"
+                : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white"
+            }`}
+          >
+            <HiUsers className="w-3.5 h-3.5" />
+            <span>Team Home</span>
+          </button>
         </div>
       </div>
 

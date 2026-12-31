@@ -193,7 +193,7 @@ export default function PersonalMetricCards({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
       {/* CARD 1: My Time Today */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-sm transition-all duration-200 hover:shadow-md">
+      <div className="relative overflow-hidden rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-xs transition-all duration-200 hover:shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 shadow-xs">
@@ -216,7 +216,7 @@ export default function PersonalMetricCards({
               <SkeletonBlock className="h-8 w-32" />
             </div>
           ) : (
-            <h2 className="text-2xl sm:text-3xl font-extrabold font-mono text-gray-900 dark:text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-gray-900 dark:text-white tracking-tight">
               {formatTimer(displayedWorkSeconds)}
             </h2>
           )}
@@ -237,7 +237,7 @@ export default function PersonalMetricCards({
       </div>
 
       {/* CARD 2: My Activity Today */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-sm transition-all duration-200 hover:shadow-md">
+      <div className="relative overflow-hidden rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-xs transition-all duration-200 hover:shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 shadow-xs">
@@ -270,7 +270,7 @@ export default function PersonalMetricCards({
             </div>
           ) : (
             <div className="flex items-baseline gap-2">
-              <h2 className="text-2xl sm:text-3xl font-extrabold font-mono text-gray-900 dark:text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-gray-900 dark:text-white tracking-tight">
                 {hasActivityData ? `${activityScore}%` : "0%"}
               </h2>
               <span className="text-xs text-gray-400 dark:text-slate-500">
@@ -300,7 +300,7 @@ export default function PersonalMetricCards({
       </div>
 
       {/* CARD 3: My Norm — 7 Day */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-sm transition-all duration-200 hover:shadow-md">
+      <div className="relative overflow-hidden rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-xs transition-all duration-200 hover:shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-800/60 shadow-xs">
@@ -320,7 +320,7 @@ export default function PersonalMetricCards({
         <div className="my-2">
           {normCalculation.hasSchedule ? (
             <div className="flex items-baseline gap-2">
-              <h2 className="text-2xl sm:text-3xl font-extrabold font-mono text-gray-900 dark:text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-gray-900 dark:text-white tracking-tight">
                 {normCalculation.actualHours}
               </h2>
               <span className="text-xs font-medium text-gray-500 dark:text-slate-400">
@@ -329,7 +329,7 @@ export default function PersonalMetricCards({
             </div>
           ) : (
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold font-mono text-gray-900 dark:text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-gray-900 dark:text-white tracking-tight">
                 {normCalculation.actualHours}
               </h2>
               <span className="text-xs text-gray-400 dark:text-slate-500">
@@ -378,7 +378,7 @@ export default function PersonalMetricCards({
       </div>
 
       {/* CARD 4: My Productivity Today */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-sm transition-all duration-200 hover:shadow-md">
+      <div className="relative overflow-hidden rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-xs transition-all duration-200 hover:shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 shadow-xs">
@@ -411,7 +411,7 @@ export default function PersonalMetricCards({
             </div>
           ) : (
             <div className="flex items-baseline gap-2">
-              <h2 className="text-2xl sm:text-3xl font-extrabold font-mono text-gray-900 dark:text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-gray-900 dark:text-white tracking-tight">
                 {productivity.hasData ? `${productivity.productivePercent}%` : "0%"}
               </h2>
               <span className="text-xs text-gray-400 dark:text-slate-500">

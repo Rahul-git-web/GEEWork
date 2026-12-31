@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import WorkComposerLoader from "@/components/loading/WorkComposerLoader";
+import { SkeletonBlock } from "@/components/loading/SectionSkeleton";
 import {
   HiOutlineCheckCircle,
   HiOutlineClock,
@@ -42,26 +42,30 @@ export default function TeamAttendanceOverview({
   if (isLoading) {
     return (
       <div
-        className="w-full p-5 sm:p-6 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs"
+        className="w-full p-5 rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs space-y-4"
         data-testid="attendance-overview-loading"
+        role="status"
+        aria-label="Loading team attendance overview"
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-gray-100 dark:border-[#22324D]/60">
-          <div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">
-              Team Attendance Overview
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
-              Daily attendance breakdown against scheduled shift baseline
-            </p>
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-5 w-48" />
+            <SkeletonBlock className="h-3.5 w-64" />
           </div>
+          <SkeletonBlock className="h-5 w-24 rounded-full" />
         </div>
-        <WorkComposerLoader
-          variant="inline"
-          size="md"
-          showLogo
-          label="Loading team attendance overview..."
-          className="flex-col py-10"
-        />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="p-4 rounded-xl border border-gray-200/70 dark:border-[#22324D] bg-gray-50/50 dark:bg-[#1E293B]/30 space-y-2.5"
+            >
+              <SkeletonBlock className="h-3 w-20" />
+              <SkeletonBlock className="h-7 w-12" />
+              <SkeletonBlock className="h-3 w-28" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -106,7 +110,7 @@ export default function TeamAttendanceOverview({
 
   return (
     <div
-      className="w-full p-5 sm:p-6 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs space-y-5"
+      className="w-full p-5 rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs space-y-4"
       data-testid="team-attendance-overview"
     >
       {/* Header Bar */}
@@ -143,7 +147,7 @@ export default function TeamAttendanceOverview({
             <span className="text-xs font-bold uppercase tracking-wider">Present</span>
             <HiOutlineCheckCircle className="w-4 h-4" />
           </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white">
+          <div className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white">
             {presentCount}
           </div>
           <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1">
@@ -160,7 +164,7 @@ export default function TeamAttendanceOverview({
             <span className="text-xs font-bold uppercase tracking-wider">Late Arrivals</span>
             <HiOutlineClock className="w-4 h-4" />
           </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white">
+          <div className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white">
             {lateCount}
           </div>
           <div className="text-[11px] text-amber-700 dark:text-amber-400 mt-1">
@@ -177,7 +181,7 @@ export default function TeamAttendanceOverview({
             <span className="text-xs font-bold uppercase tracking-wider">Absent</span>
             <HiOutlineXCircle className="w-4 h-4" />
           </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white">
+          <div className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white">
             {absentCount}
           </div>
           <div className="text-[11px] text-rose-700 dark:text-rose-400 mt-1">
@@ -194,7 +198,7 @@ export default function TeamAttendanceOverview({
             <span className="text-xs font-bold uppercase tracking-wider">Upcoming / Off</span>
             <HiOutlineCalendar className="w-4 h-4" />
           </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white">
+          <div className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white">
             {upcomingCount + dayOffCount}
           </div>
           <div className="text-[11px] text-gray-500 dark:text-slate-400 mt-1">

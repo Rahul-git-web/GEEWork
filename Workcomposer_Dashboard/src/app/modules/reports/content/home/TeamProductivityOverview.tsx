@@ -276,7 +276,7 @@ export function TeamProductivityOverview({
   return (
     <div
       data-testid="team-productivity-overview-card"
-      className="rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 sm:p-6 shadow-xs transition-colors duration-200"
+      className="rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] p-5 shadow-xs transition-colors duration-200"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-gray-100 dark:border-[#22324D]">

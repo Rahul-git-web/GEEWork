@@ -14,7 +14,6 @@ import TeamMetricCards from "./TeamMetricCards";
 import TeamAttendanceOverview, { type AttendanceCounts } from "./TeamAttendanceOverview";
 import TeamActivityOverview from "./TeamActivityOverview";
 import TeamProductivityOverview from "./TeamProductivityOverview";
-import TeamMembersTable from "./TeamMembersTable";
 import TeamDayLive from "./TeamDayLive";
 import TeamWeeklyComparison from "./TeamWeeklyComparison";
 import { SkeletonChartCard, SkeletonKpiGrid } from "@/components/loading/SectionSkeleton";
@@ -22,15 +21,7 @@ import {
   resolveTodayShiftConfig,
   computeEmployeeAttendanceStatus,
 } from "@/utils/teamAttendanceStatus";
-import {
-  HiOutlineShieldCheck,
-  HiOutlineChartBar,
-  HiOutlineClock,
-  HiOutlineBolt,
-  HiOutlineSparkles,
-  HiOutlineUserGroup,
-  HiOutlineCalendarDays,
-} from "react-icons/hi2";
+import { HiOutlineShieldCheck } from "react-icons/hi2";
 
 export interface TeamHomeDashboardProps {
   onSwitchToPersonal?: () => void;
@@ -358,8 +349,14 @@ export default function TeamHomeDashboard({
     } else if (overviewData.length > 0) {
       for (const u of overviewData) {
         const id = String(u.id || u._id || u.userId || Math.random());
-        const work = parseTimeToSeconds(u.workTime);
-        const brk = parseTimeToSeconds(u.breakTime);
+        const work =
+          typeof u.workSeconds === "number" && Number.isFinite(u.workSeconds)
+            ? Math.max(0, u.workSeconds)
+            : parseTimeToSeconds(u.workTime);
+        const brk =
+          typeof u.breakSeconds === "number" && Number.isFinite(u.breakSeconds)
+            ? Math.max(0, u.breakSeconds)
+            : parseTimeToSeconds(u.breakTime);
         const isPresent = work > 0 || Boolean(u.status?.toLowerCase().includes("running"));
         const isContributor = work > 0;
 
@@ -550,22 +547,16 @@ export default function TeamHomeDashboard({
     );
   }
 
-  // Roadmap Blueprint Sections for subsequent phases
-  const roadmapSections: any[] = [];
-
   return (
-    <div className="w-full space-y-6" data-testid="team-home-dashboard">
-      {/* 1. Header Foundation (Real data refresh enabled) */}
+    <div className="w-full space-y-5" data-testid="team-home-dashboard">
+      {/* 1. Compact Metadata Strip & Refresh */}
       <TeamHomeHeader
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}
         disabled={false}
       />
 
-      {/* 2. Quick Report Shortcuts (Team Variant) */}
-      <QuickReportLinks variant="team" />
-
-      {/* 3. Section 1 (Integrated in Phase 113D-C): Team Overview Metrics */}
+      {/* 2. Team Overview KPIs (Promoted Above the Fold) */}
       <div id="team-overview" data-testid="team-overview-metrics-section">
         <TeamMetricCards
           totalWorkSeconds={metrics.totalWorkSeconds}
@@ -580,7 +571,10 @@ export default function TeamHomeDashboard({
         />
       </div>
 
-      {/* 4. Section 2 (Integrated in Phase 113D-C): Team Attendance Overview */}
+      {/* 3. Quick Report Shortcuts Strip */}
+      <QuickReportLinks variant="team" />
+
+      {/* 4. Team Attendance Overview */}
       <div id="attendance-overview" data-testid="team-attendance-overview-section">
         <TeamAttendanceOverview
           counts={attendanceCounts}
@@ -590,7 +584,7 @@ export default function TeamHomeDashboard({
         />
       </div>
 
-      {/* 5. Section 3 (Phase 113D-D): Team Activity Today */}
+      {/* 5. Team Activity Today */}
       <div id="team-activity" data-testid="team-activity-section">
         <TeamActivityOverview
           usageData={usageData}
@@ -603,7 +597,7 @@ export default function TeamHomeDashboard({
         />
       </div>
 
-      {/* 6. Section 4 (Phase 113D-D): Team Productivity Overview */}
+      {/* 6. Team Productivity Overview */}
       <div id="team-productivity" data-testid="team-productivity-section">
         <TeamProductivityOverview
           productivityData={productivityData}
@@ -615,7 +609,7 @@ export default function TeamHomeDashboard({
         />
       </div>
 
-      {/* 7. Section 5 (WORKCOMPOSER-117): Team Day — Live Activity Timeline */}
+      {/* 7. Team Day — Live Activity Timeline */}
       <div id="team-members" data-testid="team-members-section">
         <TeamDayLive
           attendanceData={attendanceData}
@@ -632,78 +626,13 @@ export default function TeamHomeDashboard({
         />
       </div>
 
-      {/* 8. Section 6 (Phase 113D-E): Weekly Comparison */}
+      {/* 8. Weekly Comparison */}
       <div id="weekly-comparison" data-testid="team-weekly-comparison-section">
         <TeamWeeklyComparison
           timezone={timezone}
           isAuthorized={isAuthorized}
         />
       </div>
-
-      {/* 9. Roadmap Blueprint Grid (Phase 113D-E) - Render only if remaining roadmap items */}
-      {roadmapSections.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                Scheduled Roadmap Analytics
-              </h3>
-              <p className="text-xs text-gray-500 dark:text-slate-400">
-                Future components scheduled for Phase 113D-E integration.
-              </p>
-            </div>
-            <span className="text-xs font-medium px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-[#1E293B] text-gray-600 dark:text-slate-400 border border-gray-200 dark:border-[#22324D] self-start sm:self-auto">
-              {roadmapSections.length} {roadmapSections.length === 1 ? "Section" : "Sections"} Scheduled
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {roadmapSections.map((sec) => {
-              const Icon = sec.icon;
-              return (
-                <div
-                  key={sec.id}
-                  data-testid={`team-placeholder-${sec.id}`}
-                  className="group relative flex flex-col justify-between p-5 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs hover:border-indigo-300 dark:hover:border-indigo-800 transition-all duration-200"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3 mb-4">
-                      <div
-                        className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${sec.color}`}
-                      >
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80">
-                        {sec.phaseBadge}
-                      </span>
-                    </div>
-
-                    <div className="mb-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-500">
-                        {sec.category}
-                      </span>
-                      <h4 className="text-base font-bold text-gray-900 dark:text-white mt-0.5">
-                        {sec.title}
-                      </h4>
-                    </div>
-
-                    <p className="text-xs text-gray-600 dark:text-slate-400 leading-relaxed mb-4">
-                      {sec.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-3 border-t border-gray-100 dark:border-[#22324D]/60 flex items-center justify-between text-[11px]">
-                    <span className="text-gray-400 dark:text-slate-500 font-medium">Source:</span>
-                    <code className="px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 font-mono text-[10px]">
-                      {sec.backendSource}
-                    </code>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

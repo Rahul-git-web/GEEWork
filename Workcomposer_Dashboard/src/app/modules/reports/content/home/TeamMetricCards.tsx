@@ -6,10 +6,7 @@ import {
   HiOutlineClock,
   HiOutlineUsers,
   HiOutlineChartBar,
-  HiOutlineBolt,
   HiOutlineBriefcase,
-  HiOutlineSparkles,
-  HiOutlineInformationCircle,
 } from "react-icons/hi2";
 
 export interface TeamMetricCardsProps {
@@ -42,15 +39,6 @@ export default function TeamMetricCards({
     const m = Math.floor((s % 3600) / 60);
     if (h > 0) return `${h}h ${m}m`;
     return `${m}m`;
-  };
-
-  // Format seconds to precise "HH:MM:SS"
-  const formatExactTime = (seconds: number) => {
-    const s = Math.max(0, Math.floor(seconds || 0));
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const sec = s % 60;
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
   };
 
   const totalWorkFormatted = useMemo(() => formatDuration(totalWorkSeconds), [totalWorkSeconds]);
@@ -99,11 +87,11 @@ export default function TeamMetricCards({
         {/* CARD 1: Total Team Work Time Today */}
         <div
           data-testid="metric-card-total-work"
-          className="flex flex-col justify-between p-5 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs transition-all duration-200"
+          className="flex flex-col justify-between p-5 rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs hover:shadow-sm transition-all duration-200"
         >
           <div>
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                 <HiOutlineClock className="w-5 h-5" />
               </div>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300">
@@ -113,13 +101,13 @@ export default function TeamMetricCards({
             <span className="text-xs font-semibold text-gray-500 dark:text-slate-400">
               Total Work Time Today
             </span>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+            <div className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white mt-1">
               {totalWorkFormatted}
             </div>
           </div>
           <div className="mt-3 pt-3 border-t border-gray-100 dark:border-[#22324D]/60 flex items-center justify-between text-xs text-gray-500 dark:text-slate-400">
             <span>Contributors</span>
-            <span className="font-semibold text-gray-900 dark:text-white">
+            <span className="font-semibold tabular-nums text-gray-900 dark:text-white">
               {contributorCount !== undefined ? contributorCount : presentCount} of {totalMembers} worked
             </span>
           </div>
@@ -128,16 +116,16 @@ export default function TeamMetricCards({
         {/* CARD 2: Active Team Members */}
         <div
           data-testid="metric-card-active-members"
-          className="flex flex-col justify-between p-5 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs transition-all duration-200"
+          className="flex flex-col justify-between p-5 rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs hover:shadow-sm transition-all duration-200"
         >
           <div>
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                 <HiOutlineUsers className="w-5 h-5" />
               </div>
               {activeCount > 0 ? (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" />
                   Live Tracking
                 </span>
               ) : (
@@ -149,7 +137,7 @@ export default function TeamMetricCards({
             <span className="text-xs font-semibold text-gray-500 dark:text-slate-400">
               Active Right Now
             </span>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+            <div className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white mt-1">
               {activeCount}{" "}
               <span className="text-sm font-normal text-gray-500 dark:text-slate-400">
                 / {totalMembers} members
@@ -158,7 +146,7 @@ export default function TeamMetricCards({
           </div>
           <div className="mt-3 pt-3 border-t border-gray-100 dark:border-[#22324D]/60 flex items-center justify-between text-xs text-gray-500 dark:text-slate-400">
             <span>Tracking Status</span>
-            <span className="font-semibold text-gray-900 dark:text-white">
+            <span className="font-semibold tabular-nums text-gray-900 dark:text-white">
               {totalMembers - activeCount} stopped/offline
             </span>
           </div>
@@ -167,11 +155,11 @@ export default function TeamMetricCards({
         {/* CARD 3: Team Average Work Time */}
         <div
           data-testid="metric-card-average-work"
-          className="flex flex-col justify-between p-5 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs transition-all duration-200"
+          className="flex flex-col justify-between p-5 rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs hover:shadow-sm transition-all duration-200"
         >
           <div>
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 border border-blue-200/80 dark:border-blue-800/70 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                 <HiOutlineChartBar className="w-5 h-5" />
               </div>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300">
@@ -181,7 +169,7 @@ export default function TeamMetricCards({
             <span className="text-xs font-semibold text-gray-500 dark:text-slate-400">
               Average Work Time
             </span>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+            <div className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white mt-1">
               {avgWorkedFormatted}
             </div>
           </div>
@@ -189,7 +177,7 @@ export default function TeamMetricCards({
             <span title="Average across all authorized team members regardless of activity">
               Team-wide avg
             </span>
-            <span className="font-semibold text-gray-900 dark:text-white">
+            <span className="font-semibold tabular-nums text-gray-900 dark:text-white">
               {avgTeamFormatted}
             </span>
           </div>
@@ -198,11 +186,11 @@ export default function TeamMetricCards({
         {/* CARD 4: Team Work Time Summary (Worked vs Break) */}
         <div
           data-testid="metric-card-summary"
-          className="flex flex-col justify-between p-5 rounded-2xl border border-gray-200 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs transition-all duration-200"
+          className="flex flex-col justify-between p-5 rounded-2xl border border-gray-200/80 dark:border-[#22324D] bg-white dark:bg-[#0F172A] shadow-xs hover:shadow-sm transition-all duration-200"
         >
           <div>
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/70 border border-amber-200/80 dark:border-amber-800/70 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                 <HiOutlineBriefcase className="w-5 h-5" />
               </div>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
@@ -212,13 +200,13 @@ export default function TeamMetricCards({
             <span className="text-xs font-semibold text-gray-500 dark:text-slate-400">
               Break Time Recorded
             </span>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+            <div className="text-2xl font-bold tabular-nums text-gray-900 dark:text-white mt-1">
               {totalBreakFormatted}
             </div>
           </div>
           <div className="mt-3 pt-3 border-t border-gray-100 dark:border-[#22324D]/60 flex items-center justify-between text-xs text-gray-500 dark:text-slate-400">
             <span>Work : Break Ratio</span>
-            <span className="font-semibold text-gray-900 dark:text-white">
+            <span className="font-semibold tabular-nums text-gray-900 dark:text-white">
               {totalBreakSeconds > 0
                 ? `${Math.round((totalWorkSeconds / (totalWorkSeconds + totalBreakSeconds)) * 100)}% work`
                 : "100% work"}
