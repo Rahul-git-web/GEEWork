@@ -1391,11 +1391,13 @@ function updateTrackingBarVisibility() {
   }
 }
 
-async function sendActivity() {
+async function sendActivity(options = {}) {
   try {
+    const forceFlush = Boolean(options?.forceFlush);
     devLog("SEND ACTIVITY CALLED", keyPresses, mouseClicks);
 
     if (!authToken) return;
+    if (!isTracking && !forceFlush) return;
 
     if (!currentUserId) {
       currentUserId = offlineQueue.getUserIdFromToken(authToken);
@@ -2393,7 +2395,7 @@ function stopTracking(options = {}) {
   const stoppedForBreakMode = Boolean(options?.isBreak);
 
   if (wasTracking && authToken && (keyPresses > 0 || mouseClicks > 0 || mouseMoves > 0)) {
-    void sendActivity();
+    void sendActivity({ forceFlush: true });
   }
   resetInputCounters();
 

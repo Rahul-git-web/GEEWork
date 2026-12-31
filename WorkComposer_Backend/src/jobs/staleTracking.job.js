@@ -7,6 +7,8 @@ import {
   STALE_SESSION_MS,
   isDeviceFresh,
 } from "../utils/trackingFreshness.js";
+import { generateId } from "../utils/idGenerator.js";
+import { getDateInTimezone, resolveUserTimezone } from "../utils/timezone.js";
 
 let isSweepRunning = false;
 
@@ -58,6 +60,8 @@ export async function runStaleTrackingSweep({ nowMs = Date.now() } = {}) {
         select: {
           id: true,
           userId: true,
+          projectId: true,
+          taskId: true,
           startTime: true,
           createdAt: true,
         },
@@ -93,6 +97,12 @@ export async function runStaleTrackingSweep({ nowMs = Date.now() } = {}) {
           select: {
             id: true,
             organizationId: true,
+            reportTimezone: true,
+            organization: {
+              select: {
+                timezone: true,
+              },
+            },
             devices: {
               select: {
                 isOnline: true,
@@ -197,10 +207,73 @@ export async function runStaleTrackingSweep({ nowMs = Date.now() } = {}) {
 
         if (res?.count > 0) {
           closedTimersCount += res.count;
+          const user = userMap.get(timer.userId);
           stoppedUsers.set(
             timer.userId,
-            userMap.get(timer.userId)?.organizationId || null,
+            user?.organizationId || null,
           );
+
+          if (duration > 0 && closeMs > startMs) {
+            const startDate = new Date(startMs);
+            const closeDate = new Date(closeMs);
+            const timezone = resolveUserTimezone(user, null);
+            const sessionDate = getDateInTimezone(startDate, timezone);
+
+            const existingSession = await prisma.session.findFirst({
+              where: {
+                userId: timer.userId,
+                type: "work",
+                startTime: { lt: closeDate },
+                endTime: { gt: startDate },
+              },
+              select: { id: true },
+            });
+
+            if (!existingSession) {
+              await prisma.session.create({
+                data: {
+                  id: generateId(),
+                  userId: timer.userId,
+                  projectId: timer.projectId || null,
+                  taskId: timer.taskId || null,
+                  startTime: startDate,
+                  endTime: closeDate,
+                  duration,
+                  date: sessionDate,
+                  type: "work",
+                  source: "tracking",
+                },
+              });
+            }
+
+            if (timer.projectId && timer.taskId) {
+              const existingProjectTracking = await prisma.projectTracking.findFirst({
+                where: {
+                  userId: timer.userId,
+                  projectId: timer.projectId,
+                  taskId: timer.taskId,
+                  startTime: { lt: closeDate },
+                  endTime: { gt: startDate },
+                },
+                select: { id: true },
+              });
+
+              if (!existingProjectTracking) {
+                await prisma.projectTracking.create({
+                  data: {
+                    id: generateId(),
+                    userId: timer.userId,
+                    projectId: timer.projectId,
+                    taskId: timer.taskId,
+                    startTime: startDate,
+                    endTime: closeDate,
+                    duration,
+                    date: sessionDate,
+                  },
+                });
+              }
+            }
+          }
         }
       }
 
