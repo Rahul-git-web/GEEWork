@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitials } from "@/utils/getUserInitials";
+
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -623,13 +625,7 @@ export default function TeamDayLive({
 
   // Helper for avatar initials
   const getInitials = (name: string) => {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    const first = parts[0];
-    const last = parts[parts.length - 1];
-    if (parts.length >= 2 && first && last && first[0] && last[0]) {
-      return (first[0] + last[0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
+    return getUserInitials(name);
   };
 
   // Cell color helper (light mint -> medium emerald -> dark forest green in light mode; crisp graduated contrast in dark mode)

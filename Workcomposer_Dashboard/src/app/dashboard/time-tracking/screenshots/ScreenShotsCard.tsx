@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import Image from 'next/image';
 import {
   Download,
@@ -815,8 +817,7 @@ export default function ScreenshotsCard({
                           />
                         ) : (
                           <div className="flex h-8 w-8 aspect-square shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-                            {user.firstName?.charAt(0).toUpperCase() || "U"}
-                            {user.lastName?.charAt(0).toUpperCase() || ""}
+                            {getUserInitialsFromRecord(user)}
                           </div>
                         )}
 
@@ -1023,8 +1024,7 @@ export default function ScreenshotsCard({
                         />
                       ) : (
                         <div className="flex h-10 w-10 aspect-square shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
-                          {user.firstName?.charAt(0).toUpperCase() || "U"}
-                          {user.lastName?.charAt(0).toUpperCase() || ""}
+                          {getUserInitialsFromRecord(user)}
                         </div>
                       )}
 

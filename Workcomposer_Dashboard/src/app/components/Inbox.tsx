@@ -1,5 +1,7 @@
 "use client"
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import { useEffect, useRef, useState } from "react";
 import API from "@/api";
 import { User, Clock3, CircleCheck, Waypoints, Inbox as InboxIcon, X } from 'lucide-react';
@@ -27,13 +29,7 @@ const getEntityId = (item: any): string => {
 };
 
 const getUserInitials = (firstName = "", lastName = "", email = "") => {
-    const first = String(firstName || "").trim().charAt(0);
-    const second = String(lastName || "").trim().charAt(0);
-    if (first || second) {
-        return `${first}${second}`.toUpperCase();
-    }
-    const emailChar = String(email || "").trim().charAt(0);
-    return emailChar ? emailChar.toUpperCase() : "?";
+    return getUserInitialsFromRecord({ firstName, lastName, email });
 };
 
 type UserAvatarProps = {

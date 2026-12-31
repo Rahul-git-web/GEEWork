@@ -19,6 +19,7 @@ import UserProfileTrigger from "@/components/UserProfileTrigger";
 import { isTeamReportAccess } from "@/utils/reportAccess";
 import toast from "react-hot-toast";
 import EmptyRangeBanner from "@/components/time-tracking/EmptyRangeBanner";
+import { getUserInitials } from "@/utils/getUserInitials";
 
 export type ActivityTrendBucket = {
   key: string;
@@ -895,7 +896,7 @@ export default function OverviewContent({
                                   />
                                 ) : (
                                   <div className="h-full w-full cursor-pointer rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-2xs">
-                                    {item.name?.charAt(0).toUpperCase()}
+                                    {getUserInitials(item.name)}
                                   </div>
                                 )}
                               </UserProfileTrigger>
@@ -1090,7 +1091,7 @@ export default function OverviewContent({
                                   className="object-cover object-center"
                                 />
                               ) : (
-                                item.name?.charAt(0).toUpperCase()
+                                getUserInitials(item.name)
                               )}
                             </div>
                             <span

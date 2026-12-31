@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import { RxDashboard } from "react-icons/rx";
 import {
   BarChart3,
@@ -96,7 +98,8 @@ export default function Sidebar({
     failedAvatarUrl !== user.avatar
       ? user.avatar
       : "";
-  const userInitials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`.toUpperCase();
+  const rawInitials = getUserInitialsFromRecord(user);
+  const userInitials = rawInitials === "?" ? "" : rawInitials;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

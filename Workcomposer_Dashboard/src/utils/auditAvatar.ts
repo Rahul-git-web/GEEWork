@@ -1,3 +1,5 @@
+import { getUserInitialsFromRecord } from "./getUserInitials";
+
 export const resolveAvatarUrl = (avatar?: string): string => {
     if (!avatar || !avatar.trim()) return "";
     const trimmed = avatar.trim();
@@ -14,17 +16,9 @@ export const resolveAvatarUrl = (avatar?: string): string => {
     return `${cleanBase}/${cleanPath}`;
 };
 
-export const getInitials = (user?: { firstName?: string; lastName?: string; email?: string } | null): string => {
+export const getInitials = (user?: { firstName?: string; lastName?: string; name?: string; email?: string } | null): string => {
     if (!user) return "SY";
-    const first = user.firstName?.trim() || "";
-    const last = user.lastName?.trim() || "";
-    if (first || last) {
-        return `${first[0] || ""}${last[0] || ""}`.toUpperCase() || "U";
-    }
-    if (user.email) {
-        return user.email[0]?.toUpperCase() || "U";
-    }
-    return "SY";
+    return getUserInitialsFromRecord(user);
 };
 
 export const getCategoryBadge = (category: string) => {

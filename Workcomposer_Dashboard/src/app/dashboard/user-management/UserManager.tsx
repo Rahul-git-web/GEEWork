@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import API from "@/api";
@@ -287,16 +289,7 @@ const UserManager = ({
   };
 
   const getInitials = (user: User) => {
-    if (user.name?.trim()) {
-      return user.name
-        .trim()
-        .split(" ")
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase())
-        .join("");
-    }
-
-    return user.email[0]?.toUpperCase() || "?";
+    return getUserInitialsFromRecord(user);
   };
 
 

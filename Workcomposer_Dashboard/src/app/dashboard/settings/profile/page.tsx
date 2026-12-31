@@ -32,17 +32,10 @@ import {
 } from "@/context/ThemeContext";
 import SettingsLoading from '@/components/settings/SettingsLoading';
 import { useUnsavedChangesWarning } from "@/hooks/useUnsavedChangesWarning";
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
 
 function getAvatarInitials(firstName?: string, lastName?: string, email?: string): string {
-    const first = (firstName || "").trim();
-    const last = (lastName || "").trim();
-    if (first && last) {
-        return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
-    }
-    if (first) return first.charAt(0).toUpperCase();
-    if (last) return last.charAt(0).toUpperCase();
-    const localPart = (email || "").trim().split("@")[0] || "";
-    return localPart ? localPart.charAt(0).toUpperCase() : "U";
+    return getUserInitialsFromRecord({ firstName, lastName, email });
 }
 
 export default function ProfilePage() {

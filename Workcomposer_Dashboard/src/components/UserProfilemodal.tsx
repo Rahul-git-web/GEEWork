@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import Image from "next/image";
 import {
   Mail,
@@ -38,15 +40,7 @@ export interface UserProfileModalProps {
 }
 
 function getUserInitials(firstName?: string, fullName?: string): string {
-  const source = (fullName || firstName || "").trim();
-  if (!source) return "U";
-  const parts = source.split(/\s+/).filter(Boolean);
-  const first = parts[0];
-  const last = parts[parts.length - 1];
-  if (parts.length >= 2 && first && last) {
-    return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
-  }
-  return first ? first.charAt(0).toUpperCase() : "U";
+  return getUserInitialsFromRecord({ firstName, name: fullName });
 }
 
 function formatRoleLabel(role?: string): string {

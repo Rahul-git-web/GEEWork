@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import { useState, useRef, useEffect } from "react";
 import { useTimer } from "@/context/TimerContext";
 import { FaUsers } from "react-icons/fa";
@@ -92,24 +94,7 @@ const DashNavbar = ({ sidebarOpen = false, onOpenSidebar }) => {
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
 
   const getNavbarInitials = (currentUser) => {
-    const first = (currentUser?.firstName || "").trim();
-    const last = (currentUser?.lastName || "").trim();
-    if (first && last) {
-      return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
-    }
-    if (first) return first.charAt(0).toUpperCase();
-    if (last) return last.charAt(0).toUpperCase();
-
-    const nameParts = (currentUser?.name || "").trim().split(/\s+/).filter(Boolean);
-    if (nameParts.length >= 2) {
-      return `${nameParts[0].charAt(0)}${nameParts[nameParts.length - 1].charAt(0)}`.toUpperCase();
-    }
-    if (nameParts.length === 1) {
-      return nameParts[0].charAt(0).toUpperCase();
-    }
-
-    const localPart = (currentUser?.email || "").trim().split("@")[0] || "";
-    return localPart ? localPart.charAt(0).toUpperCase() : "U";
+    return getUserInitialsFromRecord(currentUser);
   };
 
   const avatarInitials = getNavbarInitials(user);

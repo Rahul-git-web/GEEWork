@@ -1,4 +1,6 @@
 "use client";
+
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
 import React, { useEffect, useState, useRef } from "react";
 
 import { X, Search, Check } from "lucide-react";
@@ -187,8 +189,7 @@ export default function FilterPopover({
                 >
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-medium">
-                      {user.firstName?.charAt(0)}
-                      {user.lastName?.charAt(0)}
+                      {getUserInitialsFromRecord(user)}
                     </div>
 
                     <div>

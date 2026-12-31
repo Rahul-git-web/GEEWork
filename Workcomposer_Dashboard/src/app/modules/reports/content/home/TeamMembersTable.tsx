@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitials } from "@/utils/getUserInitials";
+
 import React, { useState, useMemo } from "react";
 import Image from "next/image";
 import { SkeletonTableRows } from "@/components/loading/SectionSkeleton";
@@ -53,24 +55,10 @@ export interface TeamMembersTableProps {
 }
 
 /**
- * Extracts clean two-letter initials from name or email for fallback avatar.
+ * Extracts consistent uppercase initials from name or email for fallback avatar.
  */
 export function getInitials(name?: string | null, email?: string | null): string {
-  if (name && typeof name === "string") {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    const first = parts[0];
-    const last = parts[parts.length - 1];
-    if (parts.length >= 2 && first && last && first.length > 0 && last.length > 0) {
-      return (first.charAt(0) + last.charAt(0)).toUpperCase();
-    }
-    if (parts.length === 1 && first && first.length > 0) {
-      return first.slice(0, 2).toUpperCase();
-    }
-  }
-  if (email && typeof email === "string" && email.trim().length > 0) {
-    return email.trim().slice(0, 2).toUpperCase();
-  }
-  return "EM";
+  return getUserInitials(name, email);
 }
 
 /**

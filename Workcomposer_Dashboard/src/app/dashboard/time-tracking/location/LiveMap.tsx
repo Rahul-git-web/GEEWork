@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -39,11 +41,7 @@ function escapeHtml(text: string): string {
 }
 
 function getUserInitials(user: any): string {
-    const first = String(user?.firstName || "").trim().charAt(0);
-    const last = String(user?.lastName || "").trim().charAt(0);
-    const combined = `${first}${last}`.trim();
-    if (combined) return combined.toUpperCase();
-    return (String(user?.email || "U").trim().charAt(0) || "U").toUpperCase();
+    return getUserInitialsFromRecord(user);
 }
 
 const createAvatarIcon = (avatar: string, initials: string, fullName: string) =>

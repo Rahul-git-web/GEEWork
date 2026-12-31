@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import { ChevronDown, X } from "lucide-react";
 import { CiImport } from "react-icons/ci";
 import { CiViewColumn } from "react-icons/ci";
@@ -315,7 +317,7 @@ export default function WebAppUsageCard({
                               />
                             ) : (
                               <div className="w-12 h-12 aspect-square shrink-0 rounded-full bg-indigo-500 flex items-center justify-center text-white font-semibold hover:ring-2 hover:ring-indigo-400 transition">
-                                {user.firstName?.charAt(0)}
+                                {getUserInitialsFromRecord(user)}
                               </div>
                             )}
                           </UserProfileTrigger>

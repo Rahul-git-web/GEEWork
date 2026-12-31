@@ -1,5 +1,7 @@
 "use client";
 
+import { getUserInitialsFromRecord } from "@/utils/getUserInitials";
+
 import Image from "next/image";
 import {
     X,
@@ -339,9 +341,7 @@ export default function ScreenshotModal({
                                     />
                                 ) : (
                                     <div className="mr-3 flex h-8 w-8 aspect-square shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-950/70 font-semibold text-indigo-700 dark:text-indigo-300">
-                                        {user.firstName
-                                            ?.charAt(0)
-                                            .toUpperCase() || "U"}
+                                        {getUserInitialsFromRecord(user)}
                                     </div>
                                 )}
 
