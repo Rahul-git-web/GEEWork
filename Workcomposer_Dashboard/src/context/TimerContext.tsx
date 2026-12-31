@@ -133,13 +133,16 @@ export const TimerProvider = ({ children }: Props) => {
   const [emailSentToday, setEmailSentToday] = useState<boolean | null>(null);
   const [attendanceChecked, setAttendanceChecked] = useState(false);
   const [showIdleModal, setShowIdleModal] = useState(false);
-  const [idleCountdown, setIdleCountdown] = useState(20);
+  const [idleCountdown, setIdleCountdown] = useState(30);
   const autoStarted = useRef(false);
 
   const isTrackingRef = useRef(false);
   const isOnBreakRef = useRef(false);
   const snapshotWorkSecondsRef = useRef(0);
   const snapshotBreakSecondsRef = useRef(0);
+  const displayedWorkSecondsRef = useRef(0);
+  const displayedBreakSecondsRef = useRef(0);
+  const stopRef = useRef<((options?: { isBreak?: boolean }) => void) | null>(null);
   const lastTaskContextRef = useRef<{
     projectId: string | null;
     taskId: string | null;
@@ -275,6 +278,14 @@ export const TimerProvider = ({ children }: Props) => {
     );
     return snapshotBreakSeconds + elapsedBreak;
   }, [isOnBreak, snapshotBreakSeconds, breakStartedAt, breakDuration]);
+
+  useEffect(() => {
+    displayedWorkSecondsRef.current = displayedWorkSeconds;
+  }, [displayedWorkSeconds]);
+
+  useEffect(() => {
+    displayedBreakSecondsRef.current = displayedBreakSeconds;
+  }, [displayedBreakSeconds]);
 
 
   // START
@@ -520,6 +531,10 @@ export const TimerProvider = ({ children }: Props) => {
       isBreak,
     });
   }, [timer, refreshTodayWork, effectiveSettings]);
+
+  useEffect(() => {
+    stopRef.current = stop;
+  }, [stop]);
 
   const clearTrackingStateAfterMainStop = useCallback(
     (updateBar = true) => {
@@ -849,6 +864,18 @@ export const TimerProvider = ({ children }: Props) => {
       setIdleCountdown(30);
     });
 
+    const removeIdleTimeout = (
+      window.electronAPI?.onIdleTimeout as
+        | ((cb: () => void) => (() => void) | void)
+        | undefined
+    )?.(() => {
+      setShowIdleModal(false);
+      setIdleCountdown(0);
+      if (isTrackingRef.current) {
+        stopRef.current?.({ isBreak: true });
+      }
+    });
+
     const isForCurrentUser = (payload: any) => {
       const targetUserId = extractEventUserId(payload);
       return !targetUserId || targetUserId === currentUserIdStr;
@@ -1001,6 +1028,7 @@ export const TimerProvider = ({ children }: Props) => {
       resyncInFlightRef.current = null;
       removeIdleWarning?.();
       removeIdleResumed?.();
+      removeIdleTimeout?.();
       socket.off("timerStarted", handleTimerStarted);
       socket.off("timerStopped", handleTimerStopped);
       socket.off("tracking:started", handleTimerStarted);
@@ -1096,10 +1124,10 @@ export const TimerProvider = ({ children }: Props) => {
         setDuration(seconds);
 
         window.electronAPI?.updateTrackingBar({
-          displayedWorkSeconds,
-          displayedBreakSeconds,
-          todayWorkSeconds: displayedWorkSeconds,
-          todayBreakSeconds: displayedBreakSeconds,
+          displayedWorkSeconds: displayedWorkSecondsRef.current,
+          displayedBreakSeconds: displayedBreakSecondsRef.current,
+          todayWorkSeconds: displayedWorkSecondsRef.current,
+          todayBreakSeconds: displayedBreakSecondsRef.current,
           startTime: timer.startTime,
           isTracking: true,
           isOnBreak: false,
@@ -1116,10 +1144,10 @@ export const TimerProvider = ({ children }: Props) => {
         setBreakDuration(seconds);
 
         window.electronAPI?.updateTrackingBar({
-          displayedWorkSeconds,
-          displayedBreakSeconds,
-          todayWorkSeconds: displayedWorkSeconds,
-          todayBreakSeconds: displayedBreakSeconds,
+          displayedWorkSeconds: displayedWorkSecondsRef.current,
+          displayedBreakSeconds: displayedBreakSecondsRef.current,
+          todayWorkSeconds: displayedWorkSecondsRef.current,
+          todayBreakSeconds: displayedBreakSecondsRef.current,
           startTime: null,
           isTracking: false,
           isOnBreak: true,
@@ -1133,14 +1161,7 @@ export const TimerProvider = ({ children }: Props) => {
         clearInterval(interval);
       }
     };
-  }, [
-    isTracking,
-    isOnBreak,
-    timer,
-    breakStartedAt,
-    displayedWorkSeconds,
-    displayedBreakSeconds,
-  ]);
+  }, [isTracking, isOnBreak, timer, breakStartedAt]);
 
   useEffect(() => {
     if (!showIdleModal) return;

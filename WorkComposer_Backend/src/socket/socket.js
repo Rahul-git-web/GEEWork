@@ -15,7 +15,74 @@ import { normalizeId, resolveEffectiveAuthContext } from "../security/effectiveA
 import { canMutateTimer, canTrackTask } from "../security/policyEvaluator.js";
 import { runTransaction } from "../db/transaction.js";
 import { isDuplicateKeyError } from "../db/errors.js";
-import { resolveUserTimezone, getDateInTimezone } from "../utils/timezone.js";
+import {
+  resolveUserTimezone,
+  getDateInTimezone,
+  getZonedDayRange,
+} from "../utils/timezone.js";
+
+const MAX_BREAK_SPLIT_DAYS = 7;
+
+/**
+ * Persists a break interval split across user-timezone midnight boundaries.
+ * Avoids dropping breaks across UTC/local midnight while capping pathological
+ * multi-week stale timestamps.
+ */
+export async function persistBreakAcrossDays({
+  userId,
+  breakStart,
+  breakEnd,
+  timezone,
+}) {
+  const start = breakStart instanceof Date ? breakStart : new Date(breakStart);
+  const end = breakEnd instanceof Date ? breakEnd : new Date(breakEnd);
+  if (
+    !userId ||
+    Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime()) ||
+    end <= start
+  ) {
+    return { createdDates: [], lastDate: null };
+  }
+
+  const createdDates = [];
+  let cursorMs = start.getTime();
+  const endMs = end.getTime();
+  let daysProcessed = 0;
+
+  while (cursorMs < endMs && daysProcessed < MAX_BREAK_SPLIT_DAYS) {
+    const cursorDate = new Date(cursorMs);
+    const dateKey = getDateInTimezone(cursorDate, timezone);
+    const dayRange = getZonedDayRange(dateKey, timezone);
+    const dayEndMs = dayRange.end.getTime();
+    const sliceEndMs = Math.min(endMs, dayEndMs > cursorMs ? dayEndMs : endMs);
+    const sliceDuration = Math.max(
+      0,
+      Math.floor((sliceEndMs - cursorMs) / 1000),
+    );
+
+    if (sliceDuration > 0) {
+      await sessionRepository.create({
+        userId,
+        startTime: new Date(cursorMs),
+        endTime: new Date(sliceEndMs),
+        duration: sliceDuration,
+        type: "break",
+        date: dateKey,
+      });
+      createdDates.push(dateKey);
+    }
+
+    if (sliceEndMs <= cursorMs) break;
+    cursorMs = sliceEndMs;
+    daysProcessed += 1;
+  }
+
+  return {
+    createdDates,
+    lastDate: createdDates.length > 0 ? createdDates[createdDates.length - 1] : null,
+  };
+}
 
 let io;
 
@@ -266,25 +333,19 @@ export const initSocket = (server) => {
         if (freshUser?.breakStartTime) {
           const breakStart = new Date(freshUser.breakStartTime);
           const breakEnd = new Date();
+          const timezone = resolveUserTimezone(freshUser || socket.user, socket);
 
-          if (breakStart.toDateString() === breakEnd.toDateString()) {
-            const breakDuration = Math.max(0, Math.floor((breakEnd - breakStart) / 1000));
-            const timezone = resolveUserTimezone(freshUser || socket.user, socket);
-            const sessionDate = getDateInTimezone(breakStart, timezone);
-
-            await sessionRepository.create({
+          if (!Number.isNaN(breakStart.getTime()) && breakEnd > breakStart) {
+            const splitResult = await persistBreakAcrossDays({
               userId: callerUserId,
-              startTime: breakStart,
-              endTime: breakEnd,
-              duration: breakDuration,
-              type: "break",
-              date: sessionDate,
+              breakStart,
+              breakEnd,
+              timezone,
             });
-
-            closedBreakSessionDate = sessionDate;
-            await updateSyncStatus(callerUserId);
-          } else {
-            console.info("Ignoring overnight break");
+            closedBreakSessionDate = splitResult.lastDate;
+            if (splitResult.createdDates.length > 0) {
+              await updateSyncStatus(callerUserId);
+            }
           }
 
           await userRepository.findByIdAndUpdate(callerUserId, { breakStartTime: null });
@@ -502,7 +563,7 @@ export const initSocket = (server) => {
               startTime: claimedStartTime,
               endTime,
               duration,
-              date: claimedStartTime.toISOString().split("T")[0],
+              date: sessionDate,
             });
           }
 
@@ -603,22 +664,18 @@ export const initSocket = (server) => {
               const freshUser = await userRepository.findById(callerUserId);
               if (freshUser?.breakStartTime) {
                 const breakStart = new Date(freshUser.breakStartTime);
-                if (breakStart.toDateString() === breakEnd.toDateString()) {
-                  const breakDuration = Math.max(0, Math.floor((breakEnd - breakStart) / 1000));
-                  const timezone = resolveUserTimezone(freshUser || socket.user, socket);
-                  const sessionDate = getDateInTimezone(breakStart, timezone);
-
-                  await sessionRepository.create({
+                const timezone = resolveUserTimezone(freshUser || socket.user, socket);
+                if (!Number.isNaN(breakStart.getTime()) && breakEnd > breakStart) {
+                  const splitResult = await persistBreakAcrossDays({
                     userId: callerUserId,
-                    startTime: breakStart,
-                    endTime: breakEnd,
-                    duration: breakDuration,
-                    type: "break",
-                    date: sessionDate,
+                    breakStart,
+                    breakEnd,
+                    timezone,
                   });
-
-                  clearedSessionDate = sessionDate;
-                  await updateSyncStatus(callerUserId);
+                  clearedSessionDate = splitResult.lastDate;
+                  if (splitResult.createdDates.length > 0) {
+                    await updateSyncStatus(callerUserId);
+                  }
                 }
                 await userRepository.findByIdAndUpdate(callerUserId, {
                   breakStartTime: null,
@@ -828,7 +885,7 @@ export const finalizeStopTimer = async ({
         startTime: claimedStartTime,
         endTime: resolvedEndTime,
         duration,
-        date: claimedStartTime.toISOString().split("T")[0],
+        date: sessionDate,
       });
     }
 

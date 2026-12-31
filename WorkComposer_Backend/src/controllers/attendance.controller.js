@@ -9,6 +9,7 @@ import {
   getIO,
   emitTrackingBroadcast,
   emitSessionUpdated,
+  persistBreakAcrossDays,
 } from "../socket/socket.js";
 import Report from "../models/report.model.js";
 import { getReportUserIds } from "../utils/reportAccess.js";
@@ -353,7 +354,8 @@ export const getAttendanceData = async (req, res) => {
       }
 
       const activeTimer = activeTimerByUser.get(userTargetId);
-      if (activeTimer?.startTime && !sessions.some((s) => !s.endTime)) {
+      const hasOpenSession = sessions.some((s) => !s.endTime);
+      if (activeTimer?.startTime && !hasOpenSession) {
         const timerStart = new Date(activeTimer.startTime);
         if (!periodStart || !periodEnd || timerStart < periodEnd) {
           sessions.push({
@@ -361,6 +363,19 @@ export const getAttendanceData = async (req, res) => {
             startTime: timerStart,
             endTime: null,
             type: "work",
+          });
+        }
+      } else if (!activeTimer?.startTime && !hasOpenSession && user.breakStartTime) {
+        const breakStart = new Date(user.breakStartTime);
+        if (
+          !Number.isNaN(breakStart.getTime()) &&
+          (!periodStart || !periodEnd || breakStart < periodEnd)
+        ) {
+          sessions.push({
+            userId: userTargetId,
+            startTime: breakStart,
+            endTime: null,
+            type: "break",
           });
         }
       }
@@ -375,19 +390,20 @@ export const getAttendanceData = async (req, res) => {
         let breakSeconds = 0;
 
         if (periodStart && periodEnd) {
-          for (const s of sessions) {
-            const { overlapSeconds } = calculateIntervalOverlap(
-              s,
-              periodStart,
-              periodEnd,
-              evalNow,
-            );
-            if (s.type === "work") {
-              workSeconds += overlapSeconds;
-            } else if (s.type === "break") {
-              breakSeconds += overlapSeconds;
-            }
-          }
+          workSeconds = sumMergedSessionSeconds(
+            sessions,
+            "work",
+            periodStart,
+            periodEnd,
+            evalNow,
+          );
+          breakSeconds = sumMergedSessionSeconds(
+            sessions,
+            "break",
+            periodStart,
+            periodEnd,
+            evalNow,
+          );
         } else {
           workSeconds = sessions
             .filter((s) => s.type === "work")
@@ -430,6 +446,21 @@ export const getAttendanceData = async (req, res) => {
             const dayStart = dayRange.start;
             const dayEnd = dayRange.end;
 
+            dayObj.workSeconds = sumMergedSessionSeconds(
+              sessions,
+              "work",
+              dayStart,
+              dayEnd,
+              evalNow,
+            );
+            dayObj.breakSeconds = sumMergedSessionSeconds(
+              sessions,
+              "break",
+              dayStart,
+              dayEnd,
+              evalNow,
+            );
+
             for (const session of sessions) {
               const { overlapSeconds, isContained } = calculateIntervalOverlap(
                 session,
@@ -439,11 +470,6 @@ export const getAttendanceData = async (req, res) => {
               );
 
               if (isContained || overlapSeconds > 0) {
-                if (session.type === "work") {
-                  dayObj.workSeconds += overlapSeconds;
-                } else if (session.type === "break") {
-                  dayObj.breakSeconds += overlapSeconds;
-                }
                 dayObj.sessions.push(session);
               }
             }
@@ -964,17 +990,12 @@ async function closeActiveTrackingForFinish({ user, userId, organizationId, time
   } else if (user?.breakStartTime) {
     const breakStart = new Date(user.breakStartTime);
     if (!Number.isNaN(breakStart.getTime()) && breakStart < now) {
-      const breakDuration = Math.max(0, Math.floor((now.getTime() - breakStart.getTime()) / 1000));
-      if (breakDuration > 0 && getDateInTimezone(breakStart, timezone) === getDateInTimezone(now, timezone)) {
-        await sessionRepository.create({
-          userId,
-          startTime: breakStart,
-          endTime: now,
-          duration: breakDuration,
-          type: "break",
-          date: getDateInTimezone(breakStart, timezone),
-        });
-      }
+      await persistBreakAcrossDays({
+        userId,
+        breakStart,
+        breakEnd: now,
+        timezone,
+      });
     }
     await userRepository.findByIdAndUpdate(userId, { breakStartTime: null });
     closedTracking = true;
@@ -1070,9 +1091,11 @@ export const getUserAttendanceSummary = async (req, res) => {
 
     const evalNow = new Date();
     if (!sessions.some((s) => !s.endTime) && evalNow > start) {
+      let hasRunningWorkTimer = false;
       try {
         const activeTimer = await timerRepository.findActiveTimerByUser(targetUserId);
         if (activeTimer?.startTime) {
+          hasRunningWorkTimer = true;
           const timerStart = new Date(activeTimer.startTime);
           if (!Number.isNaN(timerStart.getTime()) && timerStart < end) {
             sessions.push({
@@ -1085,6 +1108,18 @@ export const getUserAttendanceSummary = async (req, res) => {
         }
       } catch {
         // Ignore timer lookup errors in isolated unit tests without DB connectivity
+      }
+
+      if (!hasRunningWorkTimer && user.breakStartTime) {
+        const breakStart = new Date(user.breakStartTime);
+        if (!Number.isNaN(breakStart.getTime()) && breakStart < end) {
+          sessions.push({
+            userId: targetUserId,
+            startTime: breakStart,
+            endTime: null,
+            type: "break",
+          });
+        }
       }
     }
 

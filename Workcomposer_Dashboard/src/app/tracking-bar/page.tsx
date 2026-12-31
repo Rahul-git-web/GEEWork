@@ -199,7 +199,7 @@ export default function TrackingBar() {
 
             <div
                 data-timer-theme={timerBarTheme}
-                className={`relative w-full h-[36px] rounded-xl border backdrop-blur-2xl flex items-center justify-between gap-2 px-2.5 overflow-hidden transition-colors duration-300 ${visuals.cardClass}`}
+                className={`relative w-full h-[26px] rounded-lg border backdrop-blur-2xl flex items-center justify-between gap-1.5 px-2 overflow-hidden transition-colors duration-300 ${visuals.cardClass}`}
             >
                 {/* Ambient Glow Spheres */}
                 <div className={`pointer-events-none absolute -left-6 -top-8 h-20 w-20 rounded-full blur-xl ${visuals.orbClasses[0]}`} />
@@ -214,10 +214,10 @@ export default function TrackingBar() {
                 <div className={`pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r ${visuals.topAccentClass}`} />
 
                 {/* Left: Indicator, Timer, and Status */}
-                <div className="relative z-10 flex items-center gap-2 min-w-0 overflow-hidden">
+                <div className="relative z-10 flex items-center gap-1.5 min-w-0 overflow-hidden">
                     {/* Glowing status pill */}
                     <div
-                        className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${
+                        className={`relative flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border ${
                             status === "break"
                                 ? visuals.breakIconBoxClass
                                 : status === "idle" || status === "stopped"
@@ -227,19 +227,19 @@ export default function TrackingBar() {
                     >
                         {status === "break" ? (
                             <Pause
-                                size={10}
+                                size={8}
                                 fill="currentColor"
                                 className={visuals.breakIconClass}
                             />
                         ) : status === "idle" || status === "stopped" ? (
                             <Square
-                                size={9}
+                                size={7}
                                 fill="currentColor"
                                 className={visuals.stoppedIconClass}
                             />
                         ) : (
                             <Play
-                                size={10}
+                                size={8}
                                 fill="currentColor"
                                 className={`${visuals.workingIconClass} translate-x-[0.5px]`}
                             />
@@ -247,54 +247,54 @@ export default function TrackingBar() {
                     </div>
 
                     {/* Timer */}
-                    <span className={`font-mono text-[14px] leading-none font-bold tracking-wide tabular-nums ${visuals.timerTextClass}`}>
+                    <span className={`font-mono text-[12px] leading-none font-bold tracking-wide tabular-nums ${visuals.timerTextClass}`}>
                         {time}
                     </span>
 
                     {/* Status Badge with Subtle Animated State Emoji */}
                     {status === "break" ? (
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${visuals.breakBadgeClass}`}>
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9px] leading-none font-semibold uppercase tracking-wider whitespace-nowrap ${visuals.breakBadgeClass}`}>
                             <span className="relative flex h-1.5 w-1.5 shrink-0">
                                 <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                                 <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-400" />
                             </span>
                             <span
                                 aria-hidden="true"
-                                className="wc-emoji-break motion-reduce:animate-none inline-flex w-3 items-center justify-center text-xs leading-none"
+                                className="wc-emoji-break motion-reduce:animate-none inline-flex w-2.5 items-center justify-center text-[10px] leading-none"
                             >
                                 ☕
                             </span>
                             <span>Break</span>
                         </span>
                     ) : status === "idle" ? (
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${visuals.stoppedBadgeClass}`}>
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9px] leading-none font-semibold uppercase tracking-wider whitespace-nowrap ${visuals.stoppedBadgeClass}`}>
                             <span
                                 aria-hidden="true"
-                                className="wc-emoji-idle motion-reduce:animate-none inline-flex w-3 items-center justify-center text-xs leading-none"
+                                className="wc-emoji-idle motion-reduce:animate-none inline-flex w-2.5 items-center justify-center text-[10px] leading-none"
                             >
                                 🌙
                             </span>
                             <span>Idle</span>
                         </span>
                     ) : status === "stopped" ? (
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${visuals.stoppedBadgeClass}`}>
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9px] leading-none font-semibold uppercase tracking-wider whitespace-nowrap ${visuals.stoppedBadgeClass}`}>
                             <span
                                 aria-hidden="true"
-                                className="wc-emoji-idle motion-reduce:animate-none inline-flex w-3 items-center justify-center text-xs leading-none"
+                                className="wc-emoji-idle motion-reduce:animate-none inline-flex w-2.5 items-center justify-center text-[10px] leading-none"
                             >
                                 ⏸️
                             </span>
                             <span>Stopped</span>
                         </span>
                     ) : (
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${visuals.workingBadgeClass}`}>
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9px] leading-none font-semibold uppercase tracking-wider whitespace-nowrap ${visuals.workingBadgeClass}`}>
                             <span className="relative flex h-1.5 w-1.5 shrink-0">
                                 <span className={`animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full opacity-75 ${visuals.workingDotClass}`} />
                                 <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${visuals.workingDotClass}`} />
                             </span>
                             <span
                                 aria-hidden="true"
-                                className="wc-emoji-working motion-reduce:animate-none inline-flex w-3 items-center justify-center text-xs leading-none"
+                                className="wc-emoji-working motion-reduce:animate-none inline-flex w-2.5 items-center justify-center text-[10px] leading-none"
                             >
                                 💻
                             </span>
@@ -305,7 +305,7 @@ export default function TrackingBar() {
 
                 {/* Right: Actions Container */}
                 <div
-                    className={`relative z-10 flex items-center gap-0.5 shrink-0 rounded-lg border p-0.5 backdrop-blur-md ${visuals.actionsBoxClass}`}
+                    className={`relative z-10 flex items-center gap-0.5 shrink-0 rounded-md border p-[1px] backdrop-blur-md ${visuals.actionsBoxClass}`}
                     style={
                         {
                             WebkitAppRegion: "no-drag",
@@ -326,17 +326,17 @@ export default function TrackingBar() {
                                 : "Stop tracking"
                         }
                         style={{ WebkitAppRegion: "no-drag" } as any}
-                        className={`group h-6 w-6 flex items-center justify-center rounded-md bg-transparent enabled:active:scale-90 transition-all duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${visuals.stopHoverClass}`}
+                        className={`group h-[18px] w-[18px] flex items-center justify-center rounded bg-transparent enabled:active:scale-90 transition-all duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${visuals.stopHoverClass}`}
                     >
                         <Square
-                            size={9}
+                            size={7}
                             fill="currentColor"
                             className={`transition-colors duration-150 ${visuals.actionIconClass}`}
                         />
                     </button>
 
                     {/* Divider */}
-                    <div className={`h-3 w-px ${visuals.dividerClass}`} />
+                    <div className={`h-2.5 w-px ${visuals.dividerClass}`} />
 
                     {/* Expand Button */}
                     <button
@@ -347,10 +347,10 @@ export default function TrackingBar() {
                         }}
                         title="Open dashboard"
                         style={{ WebkitAppRegion: "no-drag" } as any}
-                        className={`group h-6 w-6 flex items-center justify-center rounded-md bg-transparent active:scale-90 transition-all duration-150 cursor-pointer ${visuals.expandHoverClass}`}
+                        className={`group h-[18px] w-[18px] flex items-center justify-center rounded bg-transparent active:scale-90 transition-all duration-150 cursor-pointer ${visuals.expandHoverClass}`}
                     >
                         <ChevronRight
-                            size={12}
+                            size={10}
                             className={`transition-transform duration-150 group-hover:translate-x-0.5 ${visuals.actionIconClass}`}
                         />
                     </button>

@@ -35,6 +35,8 @@ type DataItem = {
   date: string;
   workTime: string;
   breakTime: string;
+  workSeconds?: number;
+  breakSeconds?: number;
   status: string;
   isOnBreak?: boolean;
   trackingStatus?: string;
@@ -226,6 +228,7 @@ export default function OverviewContent({
   const isTracking = timerContext?.isTracking ?? false;
   const isOnBreak = timerContext?.isOnBreak ?? false;
   const displayedWorkSeconds = timerContext?.displayedWorkSeconds;
+  const displayedBreakSeconds = timerContext?.displayedBreakSeconds;
   const { user } = useDashboard();
   const { timezone, setReportRange } = useTimeTracking();
 
@@ -451,12 +454,21 @@ export default function OverviewContent({
 
       const teamName = typeof item.team === "object" ? (item.team?.name || "") : (item.team || "");
 
+      const displayBreak = (() => {
+        if (isCurrentUser && isSingleDayToday && isOnBreak && displayedBreakSeconds !== undefined) {
+          const h = Math.floor(Math.max(0, displayedBreakSeconds) / 3600);
+          const m = String(Math.floor((Math.max(0, displayedBreakSeconds) % 3600) / 60)).padStart(2, "0");
+          return `${h}h ${m}m`;
+        }
+        return formatTime(item.breakTime);
+      })();
+
       return {
         Person: item.name,
         Team: teamName,
         Status: statusText,
         Worked: displayWork,
-        Break: formatTime(item.breakTime),
+        Break: displayBreak,
         Activity: activityDisplay,
         Productivity: prodDisplay,
         "Date Range": dateRangeStr,
@@ -499,11 +511,20 @@ export default function OverviewContent({
 
     for (const item of data) {
       const isCurrentUser = String(item.id) === String(user?._id || user?.id);
-      let itemWorked = parseTimeToSeconds(item.workTime);
+      let itemWorked =
+        typeof item.workSeconds === "number" && Number.isFinite(item.workSeconds)
+          ? Math.max(0, item.workSeconds)
+          : parseTimeToSeconds(item.workTime);
       if (isCurrentUser && isSingleDayToday && isTracking && displayedWorkSeconds !== undefined) {
         itemWorked = Math.max(0, displayedWorkSeconds);
       }
-      const itemBreak = parseTimeToSeconds(item.breakTime);
+      let itemBreak =
+        typeof item.breakSeconds === "number" && Number.isFinite(item.breakSeconds)
+          ? Math.max(0, item.breakSeconds)
+          : parseTimeToSeconds(item.breakTime);
+      if (isCurrentUser && isSingleDayToday && isOnBreak && displayedBreakSeconds !== undefined) {
+        itemBreak = Math.max(0, displayedBreakSeconds);
+      }
 
       workedSec += itemWorked;
       breakSec += itemBreak;
@@ -547,7 +568,7 @@ export default function OverviewContent({
       breakPercentageOfWorked: breakRatio,
       avgActivityFormatted: avgActivityPct !== null ? `${avgActivityPct}%` : "—",
     };
-  }, [data, user, isSingleDayToday, isTracking, displayedWorkSeconds, activityMap]);
+  }, [data, user, isSingleDayToday, isTracking, isOnBreak, displayedWorkSeconds, displayedBreakSeconds, activityMap]);
 
   return (
     <div className="min-h-[calc(100vh-250px)] rounded-2xl bg-white dark:bg-[#0F172A] shadow-xs border border-gray-200 dark:border-[#22324D] overflow-hidden">
@@ -801,6 +822,15 @@ export default function OverviewContent({
                   return formatTime(item.workTime);
                 })();
 
+                const displayBreakTime = (() => {
+                  if (isCurrentUser && isSingleDayToday && isOnBreak && displayedBreakSeconds !== undefined) {
+                    const h = Math.floor(Math.max(0, displayedBreakSeconds) / 3600);
+                    const m = String(Math.floor((Math.max(0, displayedBreakSeconds) % 3600) / 60)).padStart(2, "0");
+                    return `${h}h ${m}m`;
+                  }
+                  return formatTime(item.breakTime);
+                })();
+
                 const userActivity = activityMap?.[item.id] ?? item.activityScore ?? null;
                 const hasActivity = typeof userActivity === "number" && Number.isFinite(userActivity);
                 const activityPct = hasActivity ? Math.max(0, Math.min(100, userActivity)) : 0;
@@ -933,7 +963,7 @@ export default function OverviewContent({
 
                       {/* 4. Break */}
                       <div className="text-right font-mono font-semibold tabular-nums text-amber-600 dark:text-amber-400 text-sm whitespace-nowrap">
-                        {formatTime(item.breakTime)}
+                        {displayBreakTime}
                       </div>
 
                       {/* 5. Activity (Bar + % + Delta) */}
@@ -1131,7 +1161,7 @@ export default function OverviewContent({
                         </div>
                         <div>
                           <span className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase">Break: </span>
-                          <span className="font-mono text-amber-600 dark:text-amber-400">{formatTime(item.breakTime)}</span>
+                          <span className="font-mono text-amber-600 dark:text-amber-400">{displayBreakTime}</span>
                         </div>
                         <div>
                           <span className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase">Activity: </span>

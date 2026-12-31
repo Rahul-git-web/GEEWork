@@ -1032,7 +1032,8 @@ export const getOverviewData = async (req, res) => {
       }
 
       const activeTimer = activeTimerByUser.get(userId);
-      if (activeTimer?.startTime && !sessions.some((s) => !s.endTime)) {
+      const hasOpenSession = sessions.some((s) => !s.endTime);
+      if (activeTimer?.startTime && !hasOpenSession) {
         const timerStart = new Date(activeTimer.startTime);
         if (!periodStart || !periodEnd || timerStart < periodEnd) {
           sessions.push({
@@ -1040,6 +1041,19 @@ export const getOverviewData = async (req, res) => {
             startTime: timerStart,
             endTime: null,
             type: "work",
+          });
+        }
+      } else if (!activeTimer?.startTime && !hasOpenSession && user.breakStartTime) {
+        const breakStart = new Date(user.breakStartTime);
+        if (
+          !Number.isNaN(breakStart.getTime()) &&
+          (!periodStart || !periodEnd || breakStart < periodEnd)
+        ) {
+          sessions.push({
+            userId,
+            startTime: breakStart,
+            endTime: null,
+            type: "break",
           });
         }
       }
@@ -1221,6 +1235,10 @@ export const getOverviewData = async (req, res) => {
 
           team: user.team || "Default team",
 
+          workSeconds,
+
+          breakSeconds,
+
           workTime: formatTime(workSeconds),
 
           breakTime: formatTime(breakSeconds),
@@ -1354,13 +1372,24 @@ export const getTodaySummary = async (req, res) => {
     });
 
     const activeTimer = await timerRepository.findActiveTimerByUser(userId);
-    if (activeTimer?.startTime && !sessions.some((s) => !s.endTime)) {
+    const hasOpenSession = sessions.some((s) => !s.endTime);
+    if (activeTimer?.startTime && !hasOpenSession) {
       sessions.push({
         userId,
         startTime: new Date(activeTimer.startTime),
         endTime: null,
         type: "work",
       });
+    } else if (!activeTimer?.startTime && !hasOpenSession && req.user?.breakStartTime) {
+      const breakStart = new Date(req.user.breakStartTime);
+      if (!Number.isNaN(breakStart.getTime()) && breakStart < periodEnd) {
+        sessions.push({
+          userId,
+          startTime: breakStart,
+          endTime: null,
+          type: "break",
+        });
+      }
     }
 
     const workSeconds = calculateMergedClippedDuration(
@@ -1544,13 +1573,24 @@ export const getTodayChartData = async (req, res) => {
     });
 
     const activeTimer = await timerRepository.findActiveTimerByUser(userId);
-    if (activeTimer?.startTime && !sessions.some((s) => !s.endTime)) {
+    const hasOpenSession = sessions.some((s) => !s.endTime);
+    if (activeTimer?.startTime && !hasOpenSession) {
       sessions.push({
         userId,
         startTime: new Date(activeTimer.startTime),
         endTime: null,
         type: "work",
       });
+    } else if (!activeTimer?.startTime && !hasOpenSession && req.user?.breakStartTime) {
+      const breakStart = new Date(req.user.breakStartTime);
+      if (!Number.isNaN(breakStart.getTime()) && breakStart < todayEnd) {
+        sessions.push({
+          userId,
+          startTime: breakStart,
+          endTime: null,
+          type: "break",
+        });
+      }
     }
 
     const hours = [];
@@ -1646,13 +1686,24 @@ export const getLast30DaysChart = async (req, res) => {
     });
 
     const activeTimer = await timerRepository.findActiveTimerByUser(userId);
-    if (activeTimer?.startTime && !sessions.some((s) => !s.endTime)) {
+    const hasOpenSession = sessions.some((s) => !s.endTime);
+    if (activeTimer?.startTime && !hasOpenSession) {
       sessions.push({
         userId,
         startTime: new Date(activeTimer.startTime),
         endTime: null,
         type: "work",
       });
+    } else if (!activeTimer?.startTime && !hasOpenSession && req.user?.breakStartTime) {
+      const breakStart = new Date(req.user.breakStartTime);
+      if (!Number.isNaN(breakStart.getTime()) && breakStart < periodEnd) {
+        sessions.push({
+          userId,
+          startTime: breakStart,
+          endTime: null,
+          type: "break",
+        });
+      }
     }
 
     const days = dateStrings.map((dateStr) => {

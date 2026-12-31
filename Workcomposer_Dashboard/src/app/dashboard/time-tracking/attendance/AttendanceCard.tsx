@@ -190,6 +190,56 @@ export default function AttendanceCard({
         return `${hours}h ${minutes}m`;
     };
 
+    const mergeSegmentSeconds = (
+        segs: {
+            type: "work" | "break" | "not-tracked";
+            segmentStart?: string;
+            segmentEnd?: string;
+            duration?: number;
+        }[],
+        type: "work" | "break"
+    ): number => {
+        const intervals: { start: number; end: number }[] = [];
+        let fallbackSeconds = 0;
+
+        for (const seg of segs) {
+            if (seg.type !== type) continue;
+            const startMs = seg.segmentStart ? new Date(seg.segmentStart).getTime() : NaN;
+            const endMs = seg.segmentEnd ? new Date(seg.segmentEnd).getTime() : NaN;
+            if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs) {
+                intervals.push({ start: startMs, end: endMs });
+            } else {
+                fallbackSeconds += Math.max(0, Math.floor(seg.duration || 0));
+            }
+        }
+
+        if (intervals.length === 0) return fallbackSeconds;
+
+        intervals.sort((a, b) => a.start - b.start || a.end - b.end);
+        const first = intervals[0];
+        if (!first) return fallbackSeconds;
+
+        const merged: { start: number; end: number }[] = [{ start: first.start, end: first.end }];
+        for (let i = 1; i < intervals.length; i++) {
+            const curr = intervals[i];
+            const prev = merged[merged.length - 1];
+            if (!curr || !prev) continue;
+            if (curr.start <= prev.end) {
+                if (curr.end > prev.end) {
+                    prev.end = curr.end;
+                }
+            } else {
+                merged.push({ start: curr.start, end: curr.end });
+            }
+        }
+
+        let totalSeconds = fallbackSeconds;
+        for (const interval of merged) {
+            totalSeconds += Math.floor((interval.end - interval.start) / 1000);
+        }
+        return totalSeconds;
+    };
+
     const openDetailsModal = async (
         userId: string,
         startTime: string,
@@ -348,13 +398,9 @@ export default function AttendanceCard({
                                     { evalNow: new Date(nowMs) }
                                 );
 
-                                const segmentWorkSeconds = segments
-                                    .filter((s) => s.type === "work")
-                                    .reduce((total, s) => total + (s.duration || 0), 0);
+                                const segmentWorkSeconds = mergeSegmentSeconds(segments, "work");
 
-                                const segmentBreakSeconds = segments
-                                    .filter((s) => s.type === "break")
-                                    .reduce((total, s) => total + (s.duration || 0), 0);
+                                const segmentBreakSeconds = mergeSegmentSeconds(segments, "break");
 
                                 const workSeconds = isSingleDay
                                     ? (segments.length > 0

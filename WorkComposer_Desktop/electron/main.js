@@ -2889,7 +2889,7 @@ function hideIdleWindow(resetIdle = true) {
 }
 
 const TRACKING_BAR_WIDTH = 410;
-const TRACKING_BAR_HEIGHT = 36;
+const TRACKING_BAR_HEIGHT = 26;
 const TRACKING_BAR_BOTTOM_MARGIN = 8;
 let isClampingTrackingBar = false;
 
