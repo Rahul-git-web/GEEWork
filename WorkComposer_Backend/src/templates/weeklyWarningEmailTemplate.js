@@ -531,7 +531,7 @@ const weeklyWarningEmailTemplate = ({
                 font-size:11px;
               "
             >
-              © 2026 GEEWork.
+              © ${new Date().getFullYear()} GEEWork.
               All rights reserved.
             </div>
 

@@ -26,7 +26,7 @@ export default function PublicFooter() {
               workspaces.
             </p>
             <p className="text-xs text-slate-500 pt-1">
-              © 2026 GEEWork. All rights reserved.
+              © {new Date().getFullYear()} GEEWork. All rights reserved.
             </p>
           </div>
 

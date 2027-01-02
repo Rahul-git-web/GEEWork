@@ -473,7 +473,7 @@ const inviteEmailTemplate = ({ inviteLink, organization, role, team }) => {
                 color:#9ca3af;
                 font-size:11px;
               ">
-                © 2026 GEEWork. All rights reserved.
+                © ${new Date().getFullYear()} GEEWork. All rights reserved.
               </div>
 
             </td>
