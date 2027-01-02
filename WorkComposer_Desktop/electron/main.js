@@ -982,6 +982,7 @@ function clearPeriodicUpdateChecks() {
 
 function clearAllTimersAndWorkers() {
   clearPeriodicUpdateChecks();
+  lastTrackingBarState = null;
 
   while (backgroundIntervals.length > 0) {
     const handle = backgroundIntervals.pop();
@@ -2649,6 +2650,7 @@ ipcMain.on("trackingbar-stop", () => {
 });
 
 ipcMain.on("tracking-update", (_, data) => {
+  if (isQuitting) return;
   lastTrackingBarState = data || null;
   if (trackingBar && !trackingBar.isDestroyed()) {
     trackingBar.webContents.send("tracking-update", data);
@@ -3430,6 +3432,16 @@ function createWindow() {
       const queuedResult = unconsumedIntegrationOAuthResult;
       unconsumedIntegrationOAuthResult = null;
       mainWindow.webContents.send("integration-oauth-result", queuedResult);
+    }
+
+    if (trackingBar && !trackingBar.isDestroyed()) {
+      const syncState = lastTrackingBarState || {
+        duration: 0,
+        isTracking: false,
+        isOnBreak: false,
+        status: "stopped",
+      };
+      trackingBar.webContents.send("tracking-update", syncState);
     }
   });
 

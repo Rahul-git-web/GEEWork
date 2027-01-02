@@ -26,6 +26,8 @@ export default function TrackingBar() {
         let currentStatus: BarStatus = "stopped";
         let mounted = true;
 
+        const MAX_LOCAL_FALLBACK_SECONDS = 10;
+
         const updateTimer = (forceExact = false) => {
             if (currentStatus === "stopped" || currentStatus === "idle") {
                 setSeconds(baseSeconds);
@@ -44,6 +46,12 @@ export default function TrackingBar() {
             }
 
             const elapsedSinceUpdate = Math.max(0, Math.floor(elapsedMs / 1000));
+            // Pause local fallback if IPC updates stop for >10s so the floating bar
+            // never runs hours ahead of the authoritative main-window timer.
+            if (elapsedSinceUpdate > MAX_LOCAL_FALLBACK_SECONDS) {
+                setSeconds(baseSeconds + MAX_LOCAL_FALLBACK_SECONDS);
+                return;
+            }
             setSeconds(baseSeconds + elapsedSinceUpdate);
         };
 

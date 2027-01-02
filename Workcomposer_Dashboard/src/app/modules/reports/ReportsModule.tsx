@@ -48,11 +48,13 @@ export default function ReportsModule() {
     const [users, setUsers] = useState<any[]>([]);
     const [refreshKey, setRefreshKey] = useState(0);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
 
         setRefreshKey((prev) => prev + 1);
+        setLastSyncedAt(new Date());
 
         // Give all report components time to refetch.
         setTimeout(() => {
@@ -72,6 +74,7 @@ export default function ReportsModule() {
                 const { data } = await API.get("/users");
 
                 setUsers(Array.isArray(data) ? data : []);
+                setLastSyncedAt(new Date());
             } catch (err: any) {
                 if (err?.response?.status === 403 && user) {
                     // For employees (role: "user"), /api/users is restricted by RBAC.
@@ -218,18 +221,22 @@ export default function ReportsModule() {
                 refreshKey,
                 isRefreshing,
                 handleRefresh,
+                lastSyncedAt,
+                setLastSyncedAt,
             }}
         >
             <div className="flex-1 flex flex-col min-h-0 h-full pt-4 xl:pt-3">
 
                 <div className="flex-1 flex flex-col min-h-0">
-                    <div className="flex-1 overflow-y-auto min-h-0">
-                        {activeReport === "home" ? (
-                            reportComponents[
+                    {activeReport === "home" ? (
+                        <div className="flex-1 overflow-y-auto min-h-0">
+                            {reportComponents[
                                 activeReport as keyof typeof reportComponents
-                            ]
-                        ) : (
-                            <div className="px-4 sm:px-6 lg:px-8 pb-6">
+                            ]}
+                        </div>
+                    ) : (
+                        <>
+                            <div className="shrink-0 px-4 sm:px-6 lg:px-8">
                                 <OverviewHeader
                                     date={date}
                                     setDate={setDate}
@@ -247,13 +254,16 @@ export default function ReportsModule() {
                                     setOrder={setOrder}
                                     onRefresh={handleRefresh}
                                     isRefreshing={isRefreshing}
+                                    lastSyncedAt={lastSyncedAt}
                                 />
+                            </div>
+                            <div className="flex-1 overflow-y-auto min-h-0 px-4 sm:px-6 lg:px-8 pt-2 pb-6">
                                 {reportComponents[
                                     activeReport as keyof typeof reportComponents
                                 ]}
                             </div>
-                        )}
-                    </div>
+                        </>
+                    )}
 
                 </div>
 

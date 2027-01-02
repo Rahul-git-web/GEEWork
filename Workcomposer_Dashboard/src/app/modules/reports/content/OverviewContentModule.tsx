@@ -29,7 +29,7 @@ export default function OverviewContentModule({
     isRefreshing: boolean;
 }) {
 
-    const { timezone } = useTimeTracking();
+    const { timezone, setLastSyncedAt } = useTimeTracking();
     const timerContext = useOptionalTimer();
     const isTracking = timerContext?.isTracking ?? false;
     const { user } = useDashboard();
@@ -51,6 +51,8 @@ export default function OverviewContentModule({
 
     const inFlightRef = useRef(false);
     const fetchRequestIdRef = useRef(0);
+    const abortControllerRef = useRef<AbortController | null>(null);
+    const hasLoadedDataRef = useRef(false);
 
     const formattedDate = formatDateForApi(
         reportRange.startDate,
@@ -119,6 +121,12 @@ export default function OverviewContentModule({
             if (inFlightRef.current && isBackground) {
                 return;
             }
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+            const controller = new AbortController();
+            abortControllerRef.current = controller;
+
             const requestId = ++fetchRequestIdRef.current;
             inFlightRef.current = true;
 
@@ -132,19 +140,25 @@ export default function OverviewContentModule({
                     API.get("/sessions/overview", {
                         params: { startDate, endDate, timezone },
                         timeout: 45000,
+                        signal: controller.signal,
                     }),
                     API.get(`/reports/productivity?startDate=${startDate}&endDate=${endDate}`, {
                         timeout: 45000,
+                        signal: controller.signal,
                     })
                 ]);
 
-                if (requestId !== fetchRequestIdRef.current) {
+                if (controller.signal.aborted || requestId !== fetchRequestIdRef.current) {
                     return;
                 }
 
                 if (overviewResult.status === "rejected") {
                     const err: any = overviewResult.reason;
-                    if (err?.code === "ERR_CANCELED" || err?.name === "CanceledError") {
+                    if (
+                        err?.code === "ERR_CANCELED" ||
+                        err?.name === "CanceledError" ||
+                        err?.name === "AbortError"
+                    ) {
                         return;
                     }
                     const errorMessage =
@@ -152,9 +166,18 @@ export default function OverviewContentModule({
                         err?.response?.data?.error ||
                         err?.message ||
                         "Failed to load tracking overview.";
-                    console.warn("FAILED TO FETCH OVERVIEW:", errorMessage);
-                    setOverviewError(errorMessage);
+                    console.warn("FAILED TO FETCH OVERVIEW:", {
+                        url: err?.config?.url || "/sessions/overview",
+                        baseURL: err?.config?.baseURL || null,
+                        status: err?.response?.status ?? null,
+                        isBackground,
+                        message: errorMessage,
+                    });
+                    if (!isBackground || !hasLoadedDataRef.current) {
+                        setOverviewError(errorMessage);
+                    }
                     if (!isBackground) {
+                        hasLoadedDataRef.current = false;
                         setData([]);
                         setActivityMap({});
                         setActivityDeltaMap({});
@@ -165,8 +188,11 @@ export default function OverviewContentModule({
 
                 const res = overviewResult.value;
                 if (!Array.isArray(res?.data)) {
-                    setOverviewError("Unexpected response received while loading tracking overview.");
+                    if (!isBackground || !hasLoadedDataRef.current) {
+                        setOverviewError("Unexpected response received while loading tracking overview.");
+                    }
                     if (!isBackground) {
+                        hasLoadedDataRef.current = false;
                         setData([]);
                         setActivityMap({});
                         setActivityDeltaMap({});
@@ -175,6 +201,7 @@ export default function OverviewContentModule({
                     return;
                 }
                 setOverviewError(null);
+                setLastSyncedAt?.(new Date());
 
                 // Map productivity by user ID
                 const newProdMap: Record<string, number> = {};
@@ -300,6 +327,7 @@ export default function OverviewContentModule({
                     }
                 );
 
+                hasLoadedDataRef.current = true;
                 setData(formattedData);
                 setActivityMap(newActivityMap);
                 setActivityDeltaMap(newActivityDeltaMap);
@@ -309,10 +337,14 @@ export default function OverviewContentModule({
                 if (requestId === fetchRequestIdRef.current) {
                     console.error("FAILED TO FETCH OVERVIEW:", err);
                     if (!isBackground) {
+                        hasLoadedDataRef.current = false;
                         setData([]);
                     }
                 }
             } finally {
+                if (abortControllerRef.current === controller) {
+                    abortControllerRef.current = null;
+                }
                 if (requestId === fetchRequestIdRef.current) {
                     inFlightRef.current = false;
                     if (!isBackground) {
@@ -321,11 +353,17 @@ export default function OverviewContentModule({
                 }
             }
         },
-        [startDate, endDate, timezone, selectedTeams, selectedUsers, sortBy, order, formattedDate, isTeamReport]
+        [startDate, endDate, timezone, selectedTeams, selectedUsers, sortBy, order, formattedDate, isTeamReport, setLastSyncedAt]
     );
 
     useEffect(() => {
         fetchOverview(false);
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+                abortControllerRef.current = null;
+            }
+        };
     }, [
         fetchOverview,
         refresh,
