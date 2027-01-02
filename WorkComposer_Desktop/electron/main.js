@@ -31,6 +31,7 @@ const { getEventGapTracker } = require("./eventGapTracker");
 const eventGapTracker = getEventGapTracker();
 const { getDurableTelemetryQueue } = require("./durableTelemetryQueue");
 const durableTelemetryQueue = getDurableTelemetryQueue();
+const { runVersionedStartupMigration } = require("./startupMigration");
 
 process.on("uncaughtException", (err) => {
   try {
@@ -58,6 +59,7 @@ const singleInstanceLock = app.requestSingleInstanceLock();
 
 if (!singleInstanceLock) {
   app.quit();
+  app.exit(0);
 } else {
   if (process.platform === "win32" || process.platform === "linux") {
     if (isDev && process.argv[1]) {
@@ -93,6 +95,21 @@ const logError = (error, context = "") => {
       `${new Date().toISOString()} ${
         context ? `[${context}] ` : ""
       }${message}\n\n`,
+    );
+  } catch {}
+};
+
+const logDiagnostic = (context, details = {}) => {
+  try {
+    const entry = {
+      ts: new Date().toISOString(),
+      appVersion: app.getVersion(),
+      context,
+      ...details,
+    };
+    fs.appendFileSync(
+      path.join(app.getPath("userData"), "workcomposer-error.log"),
+      `${entry.ts} [DIAG:${context}] ${JSON.stringify(entry)}\n`,
     );
   } catch {}
 };
@@ -932,6 +949,8 @@ let autoUpdaterInitialized = false;
 let manualUpdateCheckPending = false;
 let hasRunStartupUpdateCheck = false;
 let forceUpdatePromptActive = false;
+let isInstallingUpdate = false;
+const backgroundIntervals = [];
 const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 let periodicUpdateCheckTimer = null;
 
@@ -959,6 +978,132 @@ function clearPeriodicUpdateChecks() {
   if (!periodicUpdateCheckTimer) return;
   clearInterval(periodicUpdateCheckTimer);
   periodicUpdateCheckTimer = null;
+}
+
+function clearAllTimersAndWorkers() {
+  clearPeriodicUpdateChecks();
+
+  while (backgroundIntervals.length > 0) {
+    const handle = backgroundIntervals.pop();
+    try {
+      clearInterval(handle);
+    } catch {}
+  }
+
+  if (screenshotInterval) {
+    clearTimeout(screenshotInterval);
+    screenshotInterval = null;
+  }
+  if (activityInterval) {
+    clearInterval(activityInterval);
+    activityInterval = null;
+  }
+  if (locationInterval) {
+    clearInterval(locationInterval);
+    locationInterval = null;
+  }
+  if (appUsageInterval) {
+    clearInterval(appUsageInterval);
+    appUsageInterval = null;
+  }
+  if (idleCheckInterval) {
+    clearInterval(idleCheckInterval);
+    idleCheckInterval = null;
+  }
+  if (internetCheckInterval) {
+    clearInterval(internetCheckInterval);
+    internetCheckInterval = null;
+  }
+  if (idleCountdownInterval) {
+    clearInterval(idleCountdownInterval);
+    idleCountdownInterval = null;
+  }
+
+  try {
+    offlineQueue.clearRetryTimer();
+  } catch {}
+  try {
+    durableTelemetryQueue.clearRetryTimer();
+  } catch {}
+
+  try {
+    uIOhook.stop();
+  } catch {}
+
+  try {
+    if (tray) {
+      tray.destroy();
+      tray = null;
+    }
+  } catch {}
+
+  try {
+    if (trackingBar && !trackingBar.isDestroyed()) {
+      trackingBar.destroy();
+      trackingBar = null;
+    }
+  } catch {}
+  try {
+    if (idleWindow && !idleWindow.isDestroyed()) {
+      idleWindow.destroy();
+      idleWindow = null;
+    }
+  } catch {}
+}
+
+async function performCleanRestartForUpdate() {
+  if (isInstallingUpdate) return;
+  isInstallingUpdate = true;
+  isQuitting = true;
+
+  logDiagnostic("AUTO_UPDATE_CLEAN_RESTART", {
+    targetVersion: appUpdateState.availableVersion || null,
+  });
+
+  try {
+    if (
+      isTracking ||
+      isOnBreak ||
+      store.get(ACTIVE_TRACKING_SNAPSHOT_KEY)?.isTracking
+    ) {
+      await Promise.race([
+        stopTrackingOnExit("auto-update-install"),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    }
+  } catch (err) {
+    logError(err, "AUTO_UPDATE_STOP_TRACKING");
+  }
+
+  clearAllTimersAndWorkers();
+
+  try {
+    quitCleanupDone = true;
+    autoUpdater.quitAndInstall(false, true);
+  } catch (err) {
+    isInstallingUpdate = false;
+    logError(err, "AUTO_UPDATER_QUIT_AND_INSTALL");
+  }
+}
+
+async function syncDeviceMetadata({ timeout = 5000 } = {}) {
+  try {
+    const token = await ensureDesktopAuthToken(false);
+    if (!token) return false;
+    const deviceInfo = getDeviceInfo();
+    await axios.post(`${API_BASE_URL}/users/device`, deviceInfo, {
+      timeout,
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    logDiagnostic("DEVICE_METADATA_SYNCED", {
+      deviceId: deviceInfo.deviceId,
+      platform: deviceInfo.platform,
+    });
+    return true;
+  } catch (err) {
+    logError(err, "DEVICE_METADATA_SYNC");
+    return false;
+  }
 }
 
 function emitAppUpdateState(patch = {}) {
@@ -1017,7 +1162,7 @@ async function promptMandatoryUpdateInstall() {
     });
 
     if (response === 0) {
-      autoUpdater.quitAndInstall(false, true);
+      await performCleanRestartForUpdate();
     } else if (appUpdateState.forceUpdates) {
       app.quit();
     }
@@ -1179,7 +1324,7 @@ function initAutoUpdater() {
         cancelId: 1,
       });
       if (response === 0) {
-        autoUpdater.quitAndInstall(false, true);
+        await performCleanRestartForUpdate();
       }
     }
   });
@@ -2004,6 +2149,7 @@ function startScreenshotInterval() {
   }
 
   const scheduleNext = () => {
+    if (isQuitting) return;
     const delay = getScreenshotDelay();
 
     devLog("NEXT SCREENSHOT IN", Math.round(delay / 1000), "seconds");
@@ -2013,7 +2159,7 @@ function startScreenshotInterval() {
 
       screenshotInterval = null;
 
-      if (isTracking) {
+      if (isTracking && !isQuitting) {
         scheduleNext();
       }
     }, delay);
@@ -2526,11 +2672,7 @@ ipcMain.handle("check-for-updates", async () => {
 ipcMain.handle("install-update-now", async () => {
   if (appUpdateState.status === "downloaded") {
     setImmediate(() => {
-      try {
-        autoUpdater.quitAndInstall(false, true);
-      } catch (err) {
-        logError(err, "AUTO_UPDATER_QUIT_AND_INSTALL");
-      }
+      void performCleanRestartForUpdate();
     });
     return { started: true, state: appUpdateState };
   }
@@ -2567,25 +2709,44 @@ async function uploadScreenshot(
 ) {
   try {
     if (!authToken) {
+      logDiagnostic("SCREENSHOT_UPLOAD_SKIPPED", { reason: "MISSING_AUTH_TOKEN" });
       return false;
     }
 
     if (isAccessTokenExpired(authToken)) {
       const refreshed = await refreshAuthToken();
       if (!refreshed?.success || !authToken) {
+        logDiagnostic("SCREENSHOT_UPLOAD_SKIPPED", {
+          reason: "TOKEN_REFRESH_FAILED",
+          invalid: Boolean(refreshed?.invalid),
+        });
         return false;
       }
+    }
+
+    let fileStats;
+    try {
+      fileStats = fs.statSync(filePath);
+    } catch (statErr) {
+      logDiagnostic("SCREENSHOT_UPLOAD_FAILED", {
+        reason: "FILE_MISSING",
+        error: statErr?.message || String(statErr),
+      });
+      return false;
+    }
+
+    if (!fileStats || fileStats.size <= 0) {
+      logDiagnostic("SCREENSHOT_UPLOAD_FAILED", {
+        reason: "EMPTY_FILE",
+        byteSize: fileStats?.size || 0,
+      });
+      return false;
     }
 
     const payload = metadata || {};
     const activeApp = metadata
       ? { appName: metadata.appName, windowTitle: metadata.windowTitle }
       : await getActiveApp();
-
-    const formData = new FormData();
-    formData.append("screenshot", fs.createReadStream(filePath));
-    formData.append("appName", activeApp.appName || "");
-    formData.append("windowTitle", activeApp.windowTitle || "");
 
     const keyPresses =
       payload.keyPresses !== undefined
@@ -2607,44 +2768,84 @@ async function uploadScreenshot(
       ? Math.min(100, Math.max(0, Math.round(rawActivityScore)))
       : 0;
 
-    formData.append("keyPresses", Math.max(0, Number(keyPresses) || 0));
-    formData.append("mouseClicks", Math.max(0, Number(mouseClicks) || 0));
-    formData.append("mouseMoves", Math.max(0, Number(mouseMoves) || 0));
-    formData.append("activityScore", activityScore);
-
     const projectVal = metadata ? (payload.project || "") : (currentProjectId || "");
     const taskVal = metadata ? (payload.task || "") : (currentTaskId || "");
-    formData.append("project", projectVal);
-    formData.append("task", taskVal);
-
     const capturedAtValue = payload.capturedAt || liveCapturedAt;
-    if (capturedAtValue) {
-      formData.append("capturedAt", capturedAtValue);
-    }
-
     const idempotencyKeyValue = payload.idempotencyKey || payload.id || liveIdempotencyKey;
-    if (idempotencyKeyValue) {
-      formData.append("idempotencyKey", idempotencyKeyValue);
-    }
 
-    const response = await axios.post(
-      `${API_BASE_URL}/screenshots/upload`,
-      formData,
-      {
-        headers: {
-          ...formData.getHeaders(),
-          Authorization: `Bearer ${authToken}`,
-        },
-        timeout: 30000,
-      },
-    );
-
-    if (response.status === 200 || response.status === 201) {
-      if (!metadata) {
-        resetScreenshotCounters();
+    const sendOnce = async () => {
+      const formData = new FormData();
+      formData.append("screenshot", fs.createReadStream(filePath));
+      formData.append("appName", activeApp.appName || "");
+      formData.append("windowTitle", activeApp.windowTitle || "");
+      formData.append("keyPresses", Math.max(0, Number(keyPresses) || 0));
+      formData.append("mouseClicks", Math.max(0, Number(mouseClicks) || 0));
+      formData.append("mouseMoves", Math.max(0, Number(mouseMoves) || 0));
+      formData.append("activityScore", activityScore);
+      formData.append("project", projectVal);
+      formData.append("task", taskVal);
+      if (capturedAtValue) {
+        formData.append("capturedAt", capturedAtValue);
       }
-      return true;
+      if (idempotencyKeyValue) {
+        formData.append("idempotencyKey", idempotencyKeyValue);
+      }
+
+      return await axios.post(
+        `${API_BASE_URL}/screenshots/upload`,
+        formData,
+        {
+          headers: {
+            ...formData.getHeaders(),
+            Authorization: `Bearer ${authToken}`,
+          },
+          timeout: 30000,
+        },
+      );
+    };
+
+    const maxAttempts = 2;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const response = await sendOnce();
+        if (response.status === 200 || response.status === 201) {
+          if (!metadata) {
+            resetScreenshotCounters();
+          }
+          return true;
+        }
+        logDiagnostic("SCREENSHOT_UPLOAD_FAILED", {
+          reason: "UNEXPECTED_HTTP_STATUS",
+          status: response.status,
+          attempt,
+          byteSize: fileStats.size,
+        });
+        return false;
+      } catch (reqErr) {
+        const status = reqErr?.response?.status || null;
+        const isTransient =
+          !status ||
+          status === 429 ||
+          (status >= 500 && status <= 599);
+
+        logDiagnostic("SCREENSHOT_UPLOAD_ERROR", {
+          reason: isTransient ? "TRANSIENT_FAILURE" : "HTTP_FAILURE",
+          status,
+          code: reqErr?.code || null,
+          message: reqErr?.response?.data?.message || reqErr?.message || String(reqErr),
+          attempt,
+          byteSize: fileStats.size,
+        });
+
+        if (isTransient && attempt < maxAttempts && !isQuitting) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          continue;
+        }
+        logError(reqErr, "SCREENSHOT UPLOAD");
+        return false;
+      }
     }
+
     return false;
   } catch (err) {
     logError(err, "SCREENSHOT UPLOAD");
@@ -2741,6 +2942,10 @@ async function captureScreenshot() {
   try {
     if (!trackingSettings?.screenCapture?.enabled) {
       devLog("SCREENSHOTS DISABLED");
+      logDiagnostic("SCREENSHOT_SKIPPED", {
+        reason: "SCREEN_CAPTURE_DISABLED",
+        hasSettings: Boolean(trackingSettings),
+      });
       resetScreenshotCounters();
       return;
     }
@@ -2752,6 +2957,9 @@ async function captureScreenshot() {
       if (!readiness.ok) {
         lastCapturePauseReason = readiness.reason;
         devLog(`[SAFE-RETAIN] Screenshot capture paused (${readiness.reason}):`, readiness.warning || readiness.reason);
+        logDiagnostic("SCREENSHOT_SKIPPED", {
+          reason: readiness.reason || "SAFE_RETAIN_PAUSED",
+        });
         resetScreenshotCounters();
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send("screenshot-capture-paused", readiness);
@@ -2787,10 +2995,28 @@ async function captureScreenshot() {
 
     const image = await screenshot(); // returns Buffer
 
+    if (!image || !Buffer.isBuffer(image) || image.length === 0) {
+      logDiagnostic("SCREENSHOT_CAPTURE_FAILED", {
+        reason: "EMPTY_CAPTURE_BUFFER",
+        isBuffer: Buffer.isBuffer(image),
+        byteSize: image?.length || 0,
+      });
+      throw new Error("Captured screenshot buffer is empty");
+    }
+
     fs.writeFileSync(filePath, image);
 
     if (!fs.existsSync(filePath)) {
       throw new Error("Screenshot not created");
+    }
+
+    const writtenStats = fs.statSync(filePath);
+    if (!writtenStats || writtenStats.size <= 0) {
+      logDiagnostic("SCREENSHOT_CAPTURE_FAILED", {
+        reason: "EMPTY_WRITTEN_FILE",
+        byteSize: writtenStats?.size || 0,
+      });
+      throw new Error("Written screenshot file is empty");
     }
 
     // Blur if enabled
@@ -3603,10 +3829,37 @@ app.whenReady().then(async () => {
           activeUserId: currentUserId,
         });
       }
-      devLog("LOADING TRACKING SETTINGS ON STARTUP");
-      await loadTrackingSettings();
+      devLog("RUNNING VERSIONED STARTUP MIGRATION CHECK");
+      const migrationResult = await runVersionedStartupMigration({
+        store,
+        currentVersion: app.getVersion(),
+        isAuthenticated: true,
+        syncDeviceMetadata,
+        refreshTrackingSettings: loadTrackingSettings,
+        logInfo: logDiagnostic,
+        logError,
+      });
+
+      if (!migrationResult.settingsRefreshed) {
+        devLog("LOADING TRACKING SETTINGS ON STARTUP");
+        await loadTrackingSettings();
+      }
+      if (!migrationResult.deviceSynced) {
+        void syncDeviceMetadata();
+      }
+
       await reconcileOrphanedTrackingSnapshot();
       triggerOfflineQueueProcessing();
+    } else {
+      await runVersionedStartupMigration({
+        store,
+        currentVersion: app.getVersion(),
+        isAuthenticated: false,
+        syncDeviceMetadata,
+        refreshTrackingSettings: loadTrackingSettings,
+        logInfo: logDiagnostic,
+        logError,
+      });
     }
   } catch (error) {
     logError(error, "TOKEN LOAD/REFRESH");
@@ -3648,7 +3901,7 @@ app.whenReady().then(async () => {
   screen.on("display-metrics-changed", reclampTrackingBarOnDisplayChange);
   screen.on("display-removed", reclampTrackingBarOnDisplayChange);
 
-  setInterval(() => {
+  backgroundIntervals.push(setInterval(() => {
     if (!trackingSettings?.shift?.enabled) return;
 
     if (!trackingSettings?.shift?.autoStartTracking) return;
@@ -3673,9 +3926,9 @@ app.whenReady().then(async () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("auto-start-tracking");
     }
-  }, 60000);
+  }, 60000));
 
-  setInterval(() => {
+  backgroundIntervals.push(setInterval(() => {
     if (!trackingSettings?.shift?.enabled) return;
 
     if (!trackingSettings?.shift?.autoStopTracking) return;
@@ -3689,9 +3942,9 @@ app.whenReady().then(async () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("auto-stop-tracking");
     }
-  }, 60000);
+  }, 60000));
 
-  setInterval(() => {
+  backgroundIntervals.push(setInterval(() => {
     if (!trackingSettings?.shift?.enabled) return;
 
     if (!trackingSettings?.shift?.stopTrackingDuringBreaks) return;
@@ -3715,9 +3968,9 @@ app.whenReady().then(async () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("auto-stop-tracking");
     }
-  }, 60000);
+  }, 60000));
 
-  setInterval(() => {
+  backgroundIntervals.push(setInterval(() => {
     if (!trackingSettings?.shift?.enabled) return;
 
     if (!trackingSettings?.shift?.stopTrackingDuringBreaks) return;
@@ -3746,20 +3999,20 @@ app.whenReady().then(async () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("auto-start-tracking");
     }
-  }, 60000);
+  }, 60000));
 
-  setInterval(() => {
+  backgroundIntervals.push(setInterval(() => {
     checkDeviceStatus();
-  }, 30000);
+  }, 30000));
 
-  setInterval(async () => {
+  backgroundIntervals.push(setInterval(async () => {
     if (!authToken) return;
 
     if (isAccessTokenExpired(authToken)) {
       devLog("PROACTIVE TOKEN REFRESH TRIGGERED");
       await refreshAuthToken();
     }
-  }, 60000);
+  }, 60000));
 
   powerMonitor.on("suspend", () => {
     devLog("SYSTEM SLEEP");
@@ -4037,11 +4290,11 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", (event) => {
   isQuitting = true;
-  clearPeriodicUpdateChecks();
-  offlineQueue.clearRetryTimer();
-  durableTelemetryQueue.clearRetryTimer();
 
-  if (quitCleanupDone) return;
+  if (quitCleanupDone) {
+    clearAllTimersAndWorkers();
+    return;
+  }
 
   if (
     isTracking ||
@@ -4053,23 +4306,25 @@ app.on("before-quit", (event) => {
       stopTrackingOnExit("before-quit"),
       new Promise((resolve) => setTimeout(resolve, 2500)),
     ]).finally(() => {
+      clearAllTimersAndWorkers();
       quitCleanupDone = true;
       app.exit(0);
     });
+    return;
   }
+
+  clearAllTimersAndWorkers();
 });
 
 const handleProcessTermination = (signal) => {
   devLog("PROCESS TERMINATION SIGNAL:", signal);
   isQuitting = true;
-  clearPeriodicUpdateChecks();
-  offlineQueue.clearRetryTimer();
-  durableTelemetryQueue.clearRetryTimer();
 
   Promise.race([
     stopTrackingOnExit(`signal-${String(signal).toLowerCase()}`),
     new Promise((resolve) => setTimeout(resolve, 2000)),
   ]).finally(() => {
+    clearAllTimersAndWorkers();
     process.exit(0);
   });
 };
