@@ -165,7 +165,7 @@ flowchart LR
 
 | Platform | Version | Installer / Notes | Download URL |
 | --- | --- | --- | --- |
-| **Windows 10/11 (x64)** | `v1.0.0` | NSIS installer (`WorkComposer.Setup.1.0.0.exe`, ~`178.5 MB`) | [Download `WorkComposer.Setup.1.0.0.exe`](https://github.com/Rahul-git-web/WorkComposer/releases/download/WorkComposwe_Apk/WorkComposer.Setup.1.0.0.exe) |
+| **Windows 10/11 (x64)** | `v1.1.4` | NSIS installer (`GEEWork-Setup-1.1.4.exe`, ~`178.5 MB`) | [Download `GEEWork-Setup-1.1.4.exe`](https://github.com/Rahul-git-web/WorkComposer/releases/download/v1.1.4/GEEWork-Setup-1.1.4.exe) |
 | **macOS & Linux** | — | Planned / coming soon | — |
 
 ---

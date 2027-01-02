@@ -261,7 +261,7 @@ export default function PublicFooter() {
         </div>
 
         <div className="pt-8 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <span>Windows 10/11 · v1.1.0 Desktop Agent</span>
+          <span>Windows 10/11 · v1.1.4 Desktop Agent</span>
           <div className="flex items-center gap-5">
             <Link
               href="/authenticate/login"
